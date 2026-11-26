@@ -20,6 +20,7 @@
 
 export const CHAPTERS = [
   { id: 'island', title: 'The Island', question: 'What happened when France tried to spend a winter in Wabanaki country?' },
+  { id: 'upheaval', title: 'The Upheaval', question: 'What made Acadie home, and what did coming home mean after 1755?' },
 ];
 
 // The lines over the opening flight up the river, one after another.

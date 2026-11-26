@@ -189,3 +189,14 @@ Things the 1613 text turned up, **not yet acted on** (the teacher's call):
   island on March 31, 1605. Champlain's plan names a "la Motte Bourioli" in house T; whether they are the same man is
   not established.
 - Otis translates the plan's "Logement des suisses" (D) as "Dwelling of the guard"; the viewer notes Champlain's word.
+
+## Chapter 2 · The Upheaval
+
+The eight stops follow the four narrative pages of the class reading. The two excerpts at the Philadelphia letter stop are from page 3 of that reading.
+
+| Student source | Original and scan | What students can establish |
+|---|---|---|
+| How water leaves the marsh | Dièreville, *Relation du voyage du Port Royal de l’Acadie*, Pierre Humbert, Amsterdam, 1710, [printed page 77](https://archive.org/details/cihm_12735/page/n101/mode/1up). CIHM 12735. The account first appeared at Rouen in 1708. | Timber and packed clay closed a tidal inlet. A sluice let marsh water leave at low tide and excluded seawater. The flap in the teaching diagram follows the reading’s cutaway. |
+| Who did the work? | Same edition, bottom of page 77 and [top of page 78](https://archive.org/details/cihm_12735/page/n102/mode/1up). | Dièreville describes several owners sharing labour and an individual paying or repaying helpers. His second-year harvest is a local observation. |
+| A town planned beside the marsh | Charles Morris, *Plan of the Town of Horton*, 1760. Reproduction in the [Grand Pré management plan, figure 10](https://www.nominationgrandpre.ca/Dossier/2A%20-%20management%20plan%20landscape%20of%20GP.pdf#page=30). Map attribution in the [nomination inventory, volume 8, map 6](https://www.nominationgrandpre.ca/Dossier/UNESCO%20dossier%20english%20chapter%207.pdf). | The plan shows the river bend and proposed town lots after 1755. The class reading supplies the account of the breach, repairs and grants to settlers. |
+

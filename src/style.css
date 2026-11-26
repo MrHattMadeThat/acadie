@@ -102,6 +102,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   box-shadow: var(--frame-bevel);
   background-image: var(--initial-sheet, url('./initials/rubric.webp')); background-size: 700% 400%;
 }
+#title .initial-tile { width: 1.30em; height: 1.30em; }
 #finish-title { --initial-sheet: url('./initials/floriate.webp'); }
 @media (forced-colors: active) {
   .initial-tile { display: inline; background: none; color: CanvasText; border: 0; box-shadow: none; }
@@ -542,3 +543,9 @@ body.roaming :is(#panel,#chapter-index) { display: none; }
   .explore { left: 8px; right: 8px; top: auto; bottom: 120px; width: auto; max-height: 45vh; }
   #roam-tools span { display: none; }
 }
+
+#marsh-tools:not([hidden]) { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; margin-top: .5rem; }
+#marsh-tools label { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+#marsh-tools input { width: 7rem; accent-color: var(--gold); }
+#marsh-tools output { font-size: .85rem; }
+#marsh-tools button { font-size: .85rem; padding: .25rem .6rem; }

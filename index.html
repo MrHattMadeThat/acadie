@@ -15,13 +15,14 @@
       <button id="title-btn" class="maps-btn" type="button" title="Back to the title screen. Your answers are kept.">Menu</button>
       <nav id="chapter-index" aria-label="Chapter stops and question progress"></nav>
       <button id="maps-btn" class="maps-btn" type="button" title="Champlain&rsquo;s maps (1613)" aria-label="Champlain&rsquo;s maps (1613)" aria-expanded="false" hidden>Maps</button>
-      <button id="sources-btn" class="maps-btn" type="button" title="The sources: Champlain&rsquo;s own book, and what historians say">Sources</button>
+      <button id="sources-btn" class="maps-btn" type="button" title="Read the sources for this chapter">Sources</button>
     </div>
 
     <!-- what this stop is about, over the scene -->
     <section id="caption" class="caption" hidden>
       <p class="caption-place" id="place"></p>
       <p class="caption-text" id="intro"></p>
+      <div id="marsh-tools" hidden></div>
     </section>
 
     <!-- the two calendars: the French on the island, and Peskotomuhkati families -->
@@ -71,6 +72,7 @@
         <div class="row">
           <button id="start" class="paint-button primary" type="button">Sail up the river</button>
           <button id="roam" class="paint-button" type="button">Free roam</button>
+          <button class="paint-button" id="enter-upheaval" type="button">Chapter 2 · The Upheaval</button>
           <button id="restart" class="btn-ghost" type="button" hidden>Start over</button>
         </div>
         <p class="small">
@@ -100,13 +102,14 @@
     <section id="finish" class="overlay" hidden>
       <div class="card paint-paper">
         <div class="band" aria-hidden="true"></div>
-        <p class="eyebrow">The end of chapter 1</p>
+        <p class="eyebrow" id="finish-chapter">The end of chapter 1</p>
         <h1 id="finish-title"></h1>
         <p class="lede" id="finish-count"></p>
         <p>The big question was:</p>
         <p class="quote" id="finish-idea"></p>
         <p id="finish-none">Every stop is done. Next: who were the Acadians, and how did they live?</p>
         <ul id="finish-review" class="review"></ul>
+        <button class="paint-button primary" id="continue-upheaval" type="button">Continue to The Upheaval →</button>
         <div class="row">
           <button id="again" class="secondary" type="button">Start again</button>
         </div>

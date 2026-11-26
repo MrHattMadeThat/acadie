@@ -124,7 +124,7 @@ export function buildWorld(scene, { trees, low = false }) {
   );
   sky.frustumCulled = false;
   sky.renderOrder = -1;
-  world.add(sky);
+  scene.add(sky);
 
   const hemi = new THREE.HemisphereLight('#d8ecff', '#4c4a3c', 1.1);
   const sun = new THREE.DirectionalLight('#fff', 2.5);
@@ -133,7 +133,7 @@ export function buildWorld(scene, { trees, low = false }) {
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 600 });
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
-  world.add(hemi, sun, sun.target);
+  scene.add(hemi, sun, sun.target);
   scene.fog = new THREE.Fog('#d4e4ec', 900, 9000);
 
   // ---------------------------------------------------------------- ground
@@ -541,6 +541,7 @@ export function buildWorld(scene, { trees, low = false }) {
       groundU.uSegN.value = Math.min(segs.length, MAX_SEGS);
       groundU.uSquare.value.set(...square);
     },
+    terrain: world, waterMaterial: water.material,
     tide: () => state.tide,
     sun,
     tick(t, dt, camera, tideSpeed = 1) {

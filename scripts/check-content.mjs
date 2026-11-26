@@ -1,9 +1,13 @@
 // Checks src/content.js: every task is well formed, and every `pick` names a part the scene can show.
 // Run: npm run check
 import { existsSync } from 'node:fs';
-import { STOPS, CALENDAR, CHAPTERS } from '../src/content.js';
+import { STOPS as islandStops, CALENDAR, CHAPTERS } from '../src/content.js';
 import { DOCS, EXCERPTS, SHORT } from '../src/sources.js';
 import { INFO, SCENES } from '../src/stories.js';
+
+import { marshStops } from '../src/upheaval-content.js';
+import { marshViews } from '../src/marsh.js';
+const STOPS = [...islandStops, ...marshStops];
 
 // Keep in step with the `picks` list in src/scene.js.
 const PICKS = ['pelts', 'trade_kettle', 'axe', 'cloth', 'storehouse', 'gardens', 'palisade', 'battery_north', 'battery_south'];
@@ -17,7 +21,7 @@ let count = 0;
 for (const s of STOPS) {
   if (ids.has(s.id)) fail(s.id, 'duplicate stop id');
   ids.add(s.id);
-  if (!VIEWS.includes(s.id)) fail(s.id, 'no camera view in scene.js VIEWS');
+  if (!(s.chapter === 'upheaval' ? marshViews[s.id] : VIEWS.includes(s.id))) fail(s.id, 'no camera view in scene.js VIEWS');
   if (!CHAPTERS.some((c) => c.id === s.chapter)) fail(s.id, `unknown chapter ${s.chapter}`);
   if (!(s.month >= 0 && s.month < CALENDAR.length)) fail(s.id, `month ${s.month} is outside the calendar`);
   for (const k of ['title', 'place', 'intro']) if (!s[k]) fail(s.id, `missing ${k}`);
@@ -68,7 +72,7 @@ for (const [id, x] of Object.entries(EXCERPTS)) {
   if (!d) { fail(`source ${id}`, `unknown doc ${x.doc}`); continue; }
   for (const k of ['title', 'where', 'plain']) if (!x[k]) fail(`source ${id}`, `missing ${k}`);
   if (x.pages) {
-    for (const k of ['fr', 'en']) if (!x[k]?.length) fail(`source ${id}`, `a primary passage needs ${k}`);
+    for (const k of d.versions?.map(([key]) => key) || ['fr', 'en']) if (!x[k]?.length) fail(`source ${id}`, `a primary passage needs ${k}`);
     for (const p of x.pages) {
       if (!existsSync(new URL(`../public/${p.src}`, import.meta.url))) fail(`source ${id}`, `no image ${p.src}`);
       for (const [a, b] of p.marks) if (!(a >= 0 && b > a && b <= 100)) fail(`source ${id}`, `bad mark ${a}-${b} on ${p.label}`);

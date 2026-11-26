@@ -19,6 +19,16 @@ const IA = 'https://archive.org/details/McGillLibrary-rbsc_lande_00116_c2-19950'
 const page = (name, label, marks = [], n) => ({ src: `sources/champlain-1613-${name}.webp`, label, marks, link: `${IA}/page/n${n}/mode/1up` });
 
 export const DOCS = {
+  diereville: {
+    kind: 'primary', who: 'Dièreville', when: 'Amsterdam edition, 1710',
+    credit: 'Relation du voyage du Port Royal de l’Acadie. Pierre Humbert, Amsterdam. CIHM microfiche 12735, via Internet Archive. First published in Rouen in 1708.',
+    versions: [['plain', 'In today’s words'], ['fr', 'French excerpt, 1710']],
+  },
+  horton: {
+    kind: 'primary', who: 'Charles Morris', when: 'Horton, 1760',
+    credit: 'Plan of the Town of Horton. Reproduced in Management Plan for the Landscape of Grand Pré, figure 10.',
+    versions: [['plain', 'Reading the map']],
+  },
   champlain: {
     kind: 'primary',
     title: 'Les Voyages du sieur de Champlain',
@@ -48,6 +58,27 @@ export const DOCS = {
 };
 
 export const EXCERPTS = {
+  'up-sluice': {
+    doc: 'diereville', title: 'How water leaves the marsh', where: 'Printed page 77',
+    pages: [{src: 'sources/diereville-p77.webp', label: 'Page 77', marks: [[49,62]], link: 'https://archive.org/details/cihm_12735/page/n101/mode/1up'}],
+    fr: ['« à la marée basse, à l’eau des Marais de s’écouler » (spelling modernized)'],
+    plain: ['Dièreville visited Port Royal in 1699–1700. He describes timber packed with clay where seawater entered the marsh. A sluice let marsh water flow out at low tide and kept seawater from coming in.'],
+    note: 'Find “marée basse” in the marked lines. Which way was the water moving?',
+  },
+  'up-work': {
+    doc: 'diereville', title: 'Who did the work?', where: 'Printed pages 77–78',
+    pages: [{src: 'sources/diereville-p77.webp', label: 'Page 77', marks: [[62,82]], link: 'https://archive.org/details/cihm_12735/page/n101/mode/1up'},
+      {src: 'sources/diereville-p78.webp', label: 'Page 78', marks: [[6,25]], link: 'https://archive.org/details/cihm_12735/page/n102/mode/1up'}],
+    fr: ['« ils y travaillent de concert »'],
+    plain: ['The work took many days. Dièreville describes rain washing the ground and a good harvest in the second year. When several people shared land, they worked together. An individual could pay helpers or repay their days with work.'],
+    note: 'Follow the sentence across the page turn. What could a neighbour give in return for a day of work?',
+  },
+  'up-horton': {
+    doc: 'horton', title: 'A town planned beside the marsh', where: 'Plan of the Town of Horton',
+    pages: [{src: 'sources/horton-1760.webp', label: 'Survey plan', marks: [], link: 'https://www.nominationgrandpre.ca/Dossier/2A%20-%20management%20plan%20landscape%20of%20GP.pdf#page=30'}],
+    plain: ['Find the river bend on the left. Follow it to the rectangular blocks laid out beside it. This survey records the plan for a town five years after the deportation began.'],
+    note: 'A survey can show where lots were planned. What other evidence would you need to know who lived on one?',
+  },
   // ------------------------------------------------------------------ Champlain, 1613
   'ch-island': {
     doc: 'champlain', title: 'Why the island?', where: 'Book 1, chapter 3, pages 32–33',

@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { STOPS, CHAPTERS, OPENING } from './content.js';
+import { STOPS as islandStops, CHAPTERS, OPENING } from './content.js';
 import { loadWorldData, buildWorld, heightAt } from './world.js';
 import { loadManifest, makeModel } from './models.js';
 import { buildScene, VIEWS } from './scene.js';
+import { marshStops } from './upheaval-content.js';
+import { buildMarsh, marshViews } from './marsh.js';
 import { buildCalendar } from './calendar.js';
 import { buildExplore } from './explore.js';
 import { renderTask, clearTask } from './tasks.js';
@@ -82,7 +84,38 @@ const pose = (v) => {
   eye.y = Math.max(eye.y, heightAt(eye.x, eye.z) + 2, 2);
   return { eye, look };
 };
-const poses = STOPS.map((s) => pose(VIEWS[s.id]));
+let STOPS = islandStops;
+let poses = islandStops.map(s => pose(VIEWS[s.id]));
+let marsh;
+const inMarsh = () => STOPS === marshStops;
+function selectChapter(second) {
+  STOPS = second ? marshStops : islandStops;
+  if (second && !marsh) marsh = buildMarsh(scene, world.waterMaterial, makeModel('people'));
+  if (marsh) marsh.root.visible = second;
+  world.terrain.visible = story.explore.root.visible = !second;
+  poses = STOPS.map(s => second ? { eye: V(marshViews[s.id].eye), look: V(marshViews[s.id].look) } : pose(VIEWS[s.id]));
+  save = loadSave() || { reached: 0, marks: {} };
+  current = 0;
+  const chapter = CHAPTERS[second ? 1 : 0];
+  document.title = 'Acadie · ' + chapter.title;
+  setInitialHeading($('finish-title'), chapter.title);
+  $('finish-idea').textContent = chapter.question;
+  $('finish-chapter').textContent = second ? 'The end of chapter 2' : 'The end of chapter 1';
+  $('finish-none').textContent = second ? 'Every stop is done.' : 'Every stop is done. Next: who were the Acadians, and how did they live?';
+  $('continue-upheaval').hidden = second;
+}
+function enterMarsh(resume) {
+  clearTask();
+  selectChapter(true);
+  $('finish').hidden = $('title-screen').hidden = true;
+  document.body.classList.remove('titled', 'collapsed');
+  $('collapse').setAttribute('aria-expanded', 'true');
+  world.setEvening(0);
+  camera.position.set(55, 34, 75);
+  controls.target.set(2, 2, -18);
+  camera.lookAt(controls.target);
+  goTo(resume ? save.reached : 0);
+}
 
 // The calendar card, for stops that show it. Moving the slider turns the whole river through the year.
 const calendar = buildCalendar($('calendar'), (m) => { world.setMonth(m); story.setMonth(m); });
@@ -92,12 +125,20 @@ const explore = buildExplore({ story, camera, controls, renderer, setMonth, onFo
 
 // ------------------------------------------------------------------ progress
 
-const SAVE = 'acadie-v1';
+const saveKey = () => inMarsh() ? 'acadie-upheaval-integrated-v1' : 'acadie-v1';
 function loadSave() {
-  try { return JSON.parse(localStorage.getItem(SAVE)) || null; } catch { return null; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(saveKey()));
+    if (saved || !inMarsh()) return saved;
+    const old = JSON.parse(localStorage.getItem('acadie-upheaval-v1'));
+    if (!old) return null;
+    const marks = {};
+    marshStops.forEach((s, i) => { if (['white', 'gold'].includes(old.marks?.[i])) marks[s.id] = [old.marks[i]]; });
+    return { reached: THREE.MathUtils.clamp(Number(old.at) || 0, 0, marshStops.length-1), marks };
+  } catch { return null; }
 }
 function store() {
-  try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch { /* private window: progress lasts this visit only */ }
+  try { localStorage.setItem(saveKey(), JSON.stringify(save)); } catch { /* private window: progress lasts this visit only */ }
 }
 let save = loadSave() || { reached: 0, marks: {} };
 const marksFor = (id) => (save.marks[id] ||= []);
@@ -143,6 +184,34 @@ function openStop(i) {
   const s = STOPS[i];
   $('place').textContent = s.place;
   $('intro').textContent = s.intro;
+  const tools = $('marsh-tools');
+  tools.replaceChildren();
+  tools.hidden = !inMarsh();
+  if (inMarsh()) {
+    if (s.id === 'tide') {
+      const label = document.createElement('label'), slider = document.createElement('input');
+      Object.assign(slider, { type: 'range', min: 0, max: 100, value: 85 });
+      slider.setAttribute('aria-label', 'Bay of Fundy tide level');
+      const status = document.createElement('output');
+      function updateTide() {
+        marsh.setTide(Number(slider.value));
+        status.textContent = slider.value < 48 ? 'Lower sea · flap opens' : 'Higher sea · flap shut';
+        slider.setAttribute('aria-valuetext', status.textContent);
+      }
+      slider.oninput = updateTide;
+      updateTide();
+      label.append('Tide ', slider, status);
+      tools.append(label);
+    }
+    const ids = s.tasks[0].sources;
+    if (ids?.length) {
+      const b = document.createElement('button');
+      b.className = 'paint-button';
+      b.textContent = s.id === 'map' ? 'Inspect the Horton plan' : 'Inspect Dièreville’s page';
+      b.onclick = () => openSources(ids);
+      tools.append(b);
+    }
+  }
   $('caption').hidden = false;
   setInitialHeading($('title'), s.title);
   $('step').textContent = `Stop ${i + 1} of ${STOPS.length}`;
@@ -321,7 +390,7 @@ function goTo(i, instant = false) {
   travel = { from, to, i, t: 0, dur, dist, monthFrom: world.month, monthTo: STOPS[i].month };
   controls.enabled = false;
   document.body.classList.add('travelling');
-  story.setStop(STOPS[i].id, STOPS[i].month);
+  if (!inMarsh()) story.setStop(STOPS[i].id, STOPS[i].month);
   drawChapterIndex();
 }
 
@@ -332,7 +401,7 @@ function stepTravel(dt) {
   const k = ease(tr.t);
   tmpEye.lerpVectors(tr.from.eye, tr.to.eye, k);
   tmpEye.y += Math.sin(Math.PI * k) * Math.min(220, 6 + tr.dist * 0.12); // rise up and glide over
-  tmpEye.y = Math.max(tmpEye.y, heightAt(tmpEye.x, tmpEye.z) + 4);
+  if (!inMarsh()) tmpEye.y = Math.max(tmpEye.y, heightAt(tmpEye.x, tmpEye.z) + 4);
   tmpLook.lerpVectors(tr.from.look, tr.to.look, k);
   camera.position.copy(tmpEye);
   controls.target.copy(tmpLook);
@@ -348,7 +417,8 @@ function arrive(i) {
   travel = null;
   current = i;
   const s = STOPS[i];
-  $('maps-btn').hidden = s.id === 'acadie';
+  if (inMarsh()) marsh.setStop(s.id);
+  $('maps-btn').hidden = inMarsh() || s.id === 'acadie';
   setMonth(s.month);
   $('calendar').hidden = !s.calendar;
   document.body.classList.toggle('with-calendar', !!s.calendar);
@@ -377,7 +447,7 @@ const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let downAt = null;
 function pickAt(ev) {
-  if (travel) return null;
+  if (travel || inMarsh()) return null;
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -448,7 +518,7 @@ function start(fresh) {
   document.body.classList.remove('titled');
   world.setEvening(0);
   const i = Math.min(save.reached, STOPS.length - 1);
-  if (i === 0 && !marksFor(STOPS[0].id).some(Boolean)) startIntro();
+  if (!inMarsh() && i === 0 && !marksFor(STOPS[0].id).some(Boolean)) startIntro();
   else goTo(i);
 }
 
@@ -560,7 +630,9 @@ function closeMaps() {
 }
 $('maps-btn').onclick = () => (mapShown ? closeMaps() : showMap('map'));
 $('maps-close').onclick = closeMaps;
-$('sources-btn').onclick = openLibrary;
+$('sources-btn').onclick = () => inMarsh() ? openSources(['up-sluice','up-work','up-horton']) : openLibrary();
+$('enter-upheaval').onclick = () => enterMarsh(true);
+$('continue-upheaval').onclick = () => enterMarsh(false);
 $('roam-sources').onclick = openLibrary;
 document.querySelectorAll('.maps-tabs [data-map]').forEach((b) => { b.onclick = () => showMap(b.dataset.map); });
 
@@ -615,6 +687,7 @@ roamBack.onclick = () => {
 // The title screen, with the river at dusk behind it. Progress stays saved: Carry on picks up at the furthest stop,
 // and Start over shows once there is anything to start over from.
 function showTitle() {
+  selectChapter(false);
   controls.target.copy(tv.look);
   camera.position.copy(tv.eye);
   camera.lookAt(tv.look);
@@ -750,8 +823,10 @@ world.setFocus(tv.look);
 drawChapterIndex();
 document.body.classList.remove('loading');
 
+if (params.get('chapter') === 'upheaval') selectChapter(true);
 const jump = STOPS.findIndex((s) => s.id === params.get('stop'));
-if (jump >= 0) { $('title-screen').hidden = true; document.body.classList.remove('titled'); world.setEvening(0); story.setStop(STOPS[jump].id, STOPS[jump].month); arrive(jump); }
+if (jump < 0 && inMarsh()) enterMarsh(true);
+if (jump >= 0) { $('title-screen').hidden = true; document.body.classList.remove('titled'); world.setEvening(0); if (!inMarsh()) story.setStop(STOPS[jump].id, STOPS[jump].month); arrive(jump); }
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -771,8 +846,10 @@ renderer.setAnimationLoop(() => {
   // (only at that stop: not on the title screen or in free roam after leaving it by Menu)
   const atStop = !document.body.classList.contains('titled') && !document.body.classList.contains('roaming');
   world.tick(t, dt, camera, atStop && STOPS[current]?.calendar && !travel ? 4 : 1);
-  explore.update(dt, t);
-  story.update(dt, t, world.tide(), camera);
+  if (!inMarsh()) {
+    explore.update(dt, t);
+    story.update(dt, t, world.tide(), camera);
+  } else marsh.update(dt, t, camera);
   renderer.render(scene, camera);
   labels.render(scene, camera);
 });

@@ -90,7 +90,7 @@ export function openLibrary() {
     const sec = el('section', 'sv-group');
     sec.append(el('h3', null, label), el('p', 'sv-sub', sub));
     const grid = el('div', `sv-grid kind-${kind}`);
-    const ids = Object.keys(EXCERPTS).filter((id) => DOCS[EXCERPTS[id].doc].kind === kind);
+    const ids = Object.keys(EXCERPTS).filter((id) => !id.startsWith('up-') && DOCS[EXCERPTS[id].doc].kind === kind);
     for (const id of ids) {
       const x = EXCERPTS[id], d = DOCS[x.doc];
       const b = button('sv-item');
@@ -153,7 +153,7 @@ function pageViewer(x) {
   const side = el('div', 'sv-pageside');
   const frame = el('div', 'sv-page');
   frame.tabIndex = 0;
-  frame.setAttribute('aria-label', 'The page as it was printed in 1613. Click to zoom in.');
+  frame.setAttribute('aria-label', x.title + '. Click to zoom in.');
   const wrap = el('div', 'sv-zoom');
   const img = el('img');
   wrap.append(img);
@@ -172,7 +172,7 @@ function pageViewer(x) {
     k = i;
     const p = x.pages[k];
     img.src = p.src;
-    img.alt = `${x.where.split(',')[0]}: ${p.label}, Champlain’s Voyages, 1613`;
+    img.alt = `${p.label}. ${x.title}. ${DOCS[x.doc].who}, ${DOCS[x.doc].when}.`;
     open.href = p.link;
     marks.forEach((m) => m.remove());
     marks.length = 0;
@@ -258,12 +258,12 @@ function textSide(x, d) {
     const fill = () => {
       box.replaceChildren();
       const v = x[version] ? version : 'plain';
-      if (v === 'fr') box.append(el('p', 'sv-tip', 'Reading the old printing: ſ is an s, u is often a v (auoit = avoit), ã means an (grãdes = grandes), and & means et.'));
+      if (v === 'fr' && x.doc === 'champlain') box.append(el('p', 'sv-tip', 'Reading the old printing: ſ is an s, u is often a v (auoit = avoit), ã means an (grãdes = grandes), and & means et.'));
       for (const para of x[v]) box.append(el('p', v === 'plain' ? null : 'sv-quote', para));
       if (v !== 'plain') box.lang = v === 'fr' ? 'fr' : 'en'; else box.removeAttribute('lang');
       [...tabs.children].forEach((t) => t.setAttribute('aria-selected', String(t.dataset.v === v)));
     };
-    for (const [v, label] of VERSIONS) {
+    for (const [v, label] of d.versions || VERSIONS) {
       const t = button('sv-version', label);
       t.dataset.v = v;
       t.setAttribute('role', 'tab');
