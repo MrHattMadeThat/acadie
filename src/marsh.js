@@ -12,7 +12,7 @@ import { house, chapel, garden, squareTree, barrel, woodpile, codFlake, ship, sh
 // Positions are metres: east +x, the sea to the south (+z), the marsh behind the dike, the village on a low terrace.
 
 export const marshViews = {
-  tide: { eye: [6, 5, 11], look: [0, 1.7, 0] },
+  tide: { eye: [9, 4.2, 8], look: [-1.5, 0.4, 1.2] },
   forest: { eye: [60, 6.5, -38], look: [70, 3.5, -64] },
   village: { eye: [-30, 12, 12], look: [-54, 2, -16] },
   born: { eye: [-42, 4.6, -17], look: [-48, 2.8, -28] },
@@ -139,22 +139,43 @@ export function buildMarsh(scene, waterMaterial, peopleModel) {
   // ---------------------------------------------------------------- the aboiteau (stop 1)
 
   box(1.3, 0.08, 24, '#5d9296', 0, 0.26, -17);
-  box(1.72, 0.22, 2.7, '#62503b', 0, 0.37, 0.95);
-  for (const x of [-0.78, 0.78]) box(0.18, 1.55, 2.7, '#685039', x, 1.05, 0.95);
-  box(1.8, 0.23, 2.7, '#7c6040', 0, 1.88, 0.95);
-  const hinge = put(new THREE.Group(), 0, 1.76, 2.33);
+  // The outlet slopes down through the dike into the salt water, and its gate leans out over the mouth (the user,
+  // 2026-12-06). Hung from the top like that, gravity holds the flap against its seat: the sea pushes it shut, and
+  // when the sea drops below the ditch the fresh water only nudges it open a little.
+  // The box's sea end is cut on a slant, so the shut gate lies on it at a lean (about 50 degrees from upright, once
+  // the box's own slope is added), not straight up and down.
+  const OUTLET_TILT = 0.25, GATE_LEAN = 0.6, GATE_OPEN = 0.3;
+  const TOP = 0.66, SILL = -0.62, END = 3; // hinge height, sill height, hinge's distance along the box (box's own axes)
+  const slant = (y) => END + (TOP - y) * Math.tan(GATE_LEAN); // where the slanted end is at height y
+  const outlet = put(new THREE.Group(), 0, 1.1, -0.4);
+  outlet.rotation.x = OUTLET_TILT;
+  box(1.72, 0.22, slant(-0.84) + 0.2, '#62503b', 0, -0.73, (slant(-0.84) + 0.2) / 2, outlet);
+  const side = new THREE.Shape([new THREE.Vector2(0, -0.83), new THREE.Vector2(slant(-0.83), -0.83), new THREE.Vector2(slant(0.73), 0.73), new THREE.Vector2(0, 0.73)]);
+  const sideGeo = new THREE.ExtrudeGeometry(side, { depth: 0.18, bevelEnabled: false }).rotateY(-Math.PI / 2);
+  for (const x of [-0.69, 0.87]) {
+    const wallSide = new THREE.Mesh(sideGeo, material('#685039'));
+    wallSide.position.x = x;
+    wallSide.castShadow = wallSide.receiveShadow = true;
+    outlet.add(wallSide);
+  }
+  box(1.8, 0.23, slant(0.73) + 0.05, '#7c6040', 0, 0.78, (slant(0.73) + 0.05) / 2, outlet);
+  const hinge = new THREE.Group();
+  hinge.position.set(0, TOP, END);
+  outlet.add(hinge);
+  const GATE = (TOP - SILL) / Math.cos(GATE_LEAN) + 0.08;
   for (let i = 0; i < 5; i++) {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.275, 1.22, 0.13), material(i % 2 ? '#806745' : '#977650'));
-    plank.position.set((i - 2) * 0.28, -0.61, 0);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.275, GATE, 0.13), material(i % 2 ? '#806745' : '#977650'));
+    plank.position.set((i - 2) * 0.28, -GATE / 2, 0.07);
+    plank.castShadow = true;
     hinge.add(plank);
   }
-  for (const y of [-0.23, -1]) {
+  for (const y of [-0.25, -GATE + 0.25]) {
     const brace = new THREE.Mesh(new THREE.BoxGeometry(1.47, 0.12, 0.12), material('#443a30'));
-    brace.position.set(0, y, 0.11);
+    brace.position.set(0, y, 0.19);
     hinge.add(brace);
   }
-  const stream = box(0.95, 0.035, 2.8, '#a8c6bf', 0, 0.47, 3.74);
-  stream.rotation.x = 0.18;
+  const stream = box(0.95, 0.035, 2.4, '#a8c6bf', 0, -0.7, slant(SILL) + 1.3, outlet);
+  stream.rotation.x = 0.12;
 
   // ---------------------------------------------------------------- the dike the mission builds (GX)
 
@@ -539,7 +560,7 @@ export function buildMarsh(scene, waterMaterial, peopleModel) {
     tide = -0.85 + value * 0.027;
     sea.position.y = tide;
     stream.visible = tide < 0.46;
-    hinge.rotation.x = -1.18 * THREE.MathUtils.clamp((0.46 - tide) / 0.8, 0, 1);
+    hinge.rotation.x = -GATE_LEAN - GATE_OPEN * THREE.MathUtils.clamp((0.46 - tide) / 0.8, 0, 1);
     trader.position.y = fleet.position.y = tide - 0.2;
     boat.position.y = Math.max(-0.4, tide);
     // through the breach the sea runs into the field, and only drains as far as the gap's floor
