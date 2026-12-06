@@ -68,8 +68,9 @@ const HATS = {
   bowler: () => merge([cy(0.23, 0.23, 0.02, 0, 0.23, 0), sp(0.15, 0, 0.29, 0, TINT, false, 1, 0.75, 1), cy(0.152, 0.152, 0.03, 0, 0.25, 0, DARK, true)]),
   top: () => merge([cy(0.24, 0.24, 0.02, 0, 0.23, 0), cy(0.14, 0.14, 0.3, 0, 0.24, 0), cy(0.142, 0.142, 0.04, 0, 0.26, 0, DARK, true)]),
   straw: () => merge([cy(0.3, 0.3, 0.02, 0, 0.23, 0), cy(0.13, 0.15, 0.12, 0, 0.24, 0), cy(0.152, 0.152, 0.03, 0, 0.25, 0, '#7a3b2e', true)]),
-  // a linen cap over the back of the head, with a short flap over the neck (the flap once sat in front of the face)
-  bonnet: () => merge([sp(0.18, 0, 0.2, -0.03, TINT, false, 1, 0.95, 1.05), bx(0.3, 0.16, 0.05, 0, 0.0, -0.15)]),
+  // a linen cap (coiffe): over the crown and back of the head, the face and the hairline left clear, and a short
+  // flap at the nape narrower than the head (a bigger ball hid the face; a wide flap stuck out at the sides)
+  bonnet: () => merge([sp(0.163, 0, 0.2, -0.065, TINT, false, 1.03, 0.86, 1), bx(0.17, 0.12, 0.04, 0, 0.02, -0.16)]),
 };
 // Tools are drawn in the space of whatever holds them: a hand (the arm points down -y, so a
 // handle carries on along -y) or the figure's own root.
