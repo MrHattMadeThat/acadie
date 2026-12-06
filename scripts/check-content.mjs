@@ -25,6 +25,10 @@ for (const s of STOPS) {
   if (!CHAPTERS.some((c) => c.id === s.chapter)) fail(s.id, `unknown chapter ${s.chapter}`);
   if (!(s.month >= 0 && s.month < CALENDAR.length)) fail(s.id, `month ${s.month} is outside the calendar`);
   for (const k of ['title', 'place', 'intro']) if (!s[k]) fail(s.id, `missing ${k}`);
+  if (s.chapter === 'upheaval') {
+    if (!(s.year >= 1600 && s.year <= 2100)) fail(s.id, 'chapter 2 stops need a year (marsh.js setYear)');
+    if (s.tool && !['tide', 'years', 'tintamarre'].includes(s.tool)) fail(s.id, `unknown tool ${s.tool}`);
+  }
   s.tasks.forEach((t, i) => {
     const w = `${s.id}.${i + 1}`;
     count++;
@@ -60,6 +64,9 @@ for (const s of STOPS) {
       }
       t.items.forEach((it) => { if (!it.hint) fail(w, `${it.id} needs a hint`); });
       (t.route || []).forEach((id) => { if (!ids.has(id)) fail(w, `route names ${id}, which isn't on the map`); });
+    } else if (t.type === 'play') {
+      // chapter 2's dike mission lives in src/marsh.js
+      if (s.chapter !== 'upheaval' || t.mission !== 'dike') fail(w, `no mission called ${t.mission}`);
     } else fail(w, `unknown type ${t.type}`);
   });
 }

@@ -549,3 +549,6 @@ body.roaming :is(#panel,#chapter-index) { display: none; }
 #marsh-tools input { width: 7rem; accent-color: var(--gold); }
 #marsh-tools output { font-size: .85rem; }
 #marsh-tools button { font-size: .85rem; padding: .25rem .6rem; }
+/* chapter 2: the 1700 / 1713 switch */
+#marsh-tools .year-switch { display: flex; align-items: center; gap: .4rem; }
+#marsh-tools .year-switch button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 1px; }

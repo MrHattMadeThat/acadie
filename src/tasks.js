@@ -8,6 +8,7 @@
 // hooks.dropTarget(x, y) returns the 3D part name under a screen point, for answers dragged onto the scene.
 // hooks.done({ firstTry }) when the task is solved.
 // hooks.month() gives the month the calendar card is on (for `when` tasks).
+// hooks.play(body, fb, task) starts a `play` task's mission panel and returns { stop() }.
 //
 // Every task has the same two parts: .q-body (the question) and .q-foot (feedback and the explanation),
 // which sits at the bottom of the panel next to the Next button, so nothing pushes the answers out of view.
@@ -104,8 +105,17 @@ export function renderTask(host, task, hooks) {
   if (task.lead) body.append(el('p', 'lead', task.lead)); // a little setup before the question
   body.append(el('p', 'prompt', task.prompt));
   host.append(body, foot);
-  const kind = { choice, multi, order, match, answer3, when, mapfind, mapmatch }[task.type];
+  const kind = { choice, multi, order, match, answer3, when, mapfind, mapmatch, play }[task.type];
   return kind(body, footer(foot), task, hooks) || { pick() {} };
+}
+
+// ------------------------------------------------------------------ play: a mission
+
+// The mission draws its steps, Start and Watch it under the brief, and calls hooks.done when it is over. Leaving the
+// task (Next, the dots, another stop, Menu) stops the mission.
+function play(body, fb, task, hooks) {
+  const ctl = hooks.play(body, fb, task);
+  cleanup = () => ctl.stop();
 }
 
 // ------------------------------------------------------------------ choice

@@ -29,6 +29,21 @@ export const DOCS = {
     credit: 'Plan of the Town of Horton. Reproduced in Management Plan for the Landscape of Grand Pré, figure 10.',
     versions: [['plain', 'Reading the map']],
   },
+  winslow: {
+    kind: 'primary', who: 'John Winslow', when: 'his journal, Grand-Pré, 1755',
+    credit: 'Journal of Colonel John Winslow, printed in Collections of the Nova Scotia Historical Society, vol. 3 (Halifax, 1883), pages 94-95. Scan via the Internet Archive. Public domain.',
+    versions: [['plain', 'In today’s words'], ['en', 'His words, his spelling']],
+  },
+  jefferys: {
+    kind: 'secondary', who: 'C. W. Jefferys', when: 'early 1900s',
+    credit: 'C. W. Jefferys, Reading the Order of Expulsion to the Acadians in the Parish Church at Grand Pré. Printed in Chronicles of Canada, vol. 9 (1916). Library and Archives Canada; copy via Wikimedia Commons. Public domain.',
+    versions: [['plain', 'Looking at it']],
+  },
+  louisbourg: {
+    kind: 'primary', who: 'Captain Charles Ince', when: 'drawn in 1758, printed in London, 1762',
+    credit: 'A View of Louisburg in North America, taken near the Light House when that City was besieged in 1758. Drawn on the spot by Capt. Ince, engraved by P. Canot. Yale Center for British Art; copy via Wikimedia Commons. Public domain.',
+    versions: [['plain', 'Looking at it']],
+  },
   champlain: {
     kind: 'primary',
     title: 'Les Voyages du sieur de Champlain',
@@ -78,6 +93,29 @@ export const EXCERPTS = {
     pages: [{src: 'sources/horton-1760.webp', label: 'Survey plan', marks: [], link: 'https://www.nominationgrandpre.ca/Dossier/2A%20-%20management%20plan%20landscape%20of%20GP.pdf#page=30'}],
     plain: ['Find the river bend on the left. Follow it to the rectangular blocks laid out beside it. This survey records the plan for a town five years after the deportation began.'],
     note: 'A survey can show where lots were planned. What other evidence would you need to know who lived on one?',
+  },
+  'up-louisbourg': {
+    doc: 'louisbourg', title: 'France’s fortress', where: 'A view of Louisbourg, Cape Breton',
+    pages: [{ src: 'sources/louisbourg-1758.webp', label: 'The print', marks: [], link: 'https://collections.britishart.yale.edu/vufind/Record/3628336' }],
+    plain: ['A British captain drew this in 1758, while British ships attacked Louisbourg. You can see the lighthouse, the walled town across the harbour, and the warships. This was the French fortress that made the Acadians feel stuck in the middle.'],
+    note: 'He drew it “on the spot.” What does that tell you about whether it is primary or secondary?',
+  },
+  'up-winslow': {
+    doc: 'winslow', title: 'The order in the church', where: 'Journal entry for 5 September 1755',
+    pages: [{ src: 'sources/winslow-1755-p94.webp', label: 'Page 94', marks: [[49, 97]], link: 'https://archive.org/details/collectionsofnov03nova/page/94/mode/1up' },
+      { src: 'sources/winslow-1755-p95.webp', label: 'Page 95', marks: [[8, 36]], link: 'https://archive.org/details/collectionsofnov03nova/page/95/mode/1up' }],
+    en: ['“At Three in the afternoon The French Inhabitants appeard agreable to their Citation at the Church in Grand Pre amounting To 418 of Their Best Men…”',
+      '“…That your Lands & Tennements, Cattle of all Kinds and Live Stock of all Sortes are Forfitted to the Crown with all other your Effects Saving your money and Household Goods and you your Selves to be removed from this his Province.”',
+      '“…I Shall do Every thing in my Power… that whole Familys Shall go in the Same Vessel…”'],
+    plain: ['Winslow wrote that 418 men and boys came to the church at three in the afternoon. He read them the order: their land, houses and animals now belonged to the King, and they would be removed from the province. They could take only their money and household goods.',
+      'He promised to do all he could so that whole families would go on the same ship. Then he declared them the King’s prisoners.'],
+    note: 'This is the officer’s own account. Whose side of the story is missing?',
+  },
+  'up-jefferys': {
+    doc: 'jefferys', title: 'The order, painted', where: 'A painting, early 1900s',
+    pages: [{ src: 'sources/jefferys-order.webp', label: 'The painting', marks: [], link: 'https://commons.wikimedia.org/wiki/File:Deportation_of_Acadians_order,_painting_by_Jefferys.jpg' }],
+    plain: ['Jefferys painted Winslow reading the order in the church. He was born in 1869, more than 100 years after 1755, so he could not have been there. He painted what he imagined, from what he read.'],
+    note: 'What might Jefferys have got right? What could he have guessed?',
   },
   // ------------------------------------------------------------------ Champlain, 1613
   'ch-island': {

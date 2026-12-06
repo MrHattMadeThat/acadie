@@ -200,3 +200,21 @@ The eight stops follow the four narrative pages of the class reading. The two ex
 | Who did the work? | Same edition, bottom of page 77 and [top of page 78](https://archive.org/details/cihm_12735/page/n102/mode/1up). | Dièreville describes several owners sharing labour and an individual paying or repaying helpers. His second-year harvest is a local observation. |
 | A town planned beside the marsh | Charles Morris, *Plan of the Town of Horton*, 1760. Reproduction in the [Grand Pré management plan, figure 10](https://www.nominationgrandpre.ca/Dossier/2A%20-%20management%20plan%20landscape%20of%20GP.pdf#page=30). Map attribution in the [nomination inventory, volume 8, map 6](https://www.nominationgrandpre.ca/Dossier/UNESCO%20dossier%20english%20chapter%207.pdf). | The plan shows the river bend and proposed town lots after 1755. The class reading supplies the account of the breach, repairs and grants to settlers. |
 
+### Chapter 2 rebuilt (2026-12-06)
+
+The chapter now has twelve stops, one per section of the reading (plan: `docs/UPHEAVAL_PLAN.md`). Every fact in the
+stops, the scene and the dike mission is the reading's, except the sources below. The marsh village, its layout,
+the ships, the soldiers' look and the New Brunswick cove are illustration, not mapped from a real place.
+
+| Student source | Original and scan | What students can establish |
+|---|---|---|
+| The order in the church | *Journal of Colonel John Winslow*, in *Collections of the Nova Scotia Historical Society*, vol. 3 (Halifax, 1883), [page 94](https://archive.org/details/collectionsofnov03nova/page/94/mode/1up) and [page 95](https://archive.org/details/collectionsofnov03nova/page/95/mode/1up). Internet Archive copy, public domain. | 418 men came at three in the afternoon on 5 September 1755; lands and livestock forfeited; "removed from this his Province"; "whole Familys Shall go in the Same Vessel"; then declared the King's prisoners. Page 94 also says 4 September was "A Fine Day and the Inhabitants Very Busy about their Harvest" (not used yet). |
+| The order, painted | C. W. Jefferys, *Reading the Order of Expulsion to the Acadians in the Parish Church at Grand Pré*. Library and Archives Canada 1972-26-768; [Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Deportation_of_Acadians_order,_painting_by_Jefferys.jpg), public domain. | **Date conflict:** the class reading says 1923 ("168 years later"), but Commons credits the picture to *Chronicles of Canada*, vol. 9 (1916). The app says "more than 150 years later" and "1900s", which is true either way. Teacher's call whether to correct the reading. |
+| France's fortress | *A View of Louisburg in North America, taken near the Light House when that City was besieged in 1758*, drawn on the spot by Capt. Charles Ince, engraved by P. Canot, published 1762. Yale Center for British Art; [Commons copy](https://commons.wikimedia.org/wiki/File:A_View_of_Louisburg_in_North_America,_taken_near_the_Light_House_when_that_City_was_besieged_in_1758_(Yale).tif), public domain. | Drawn at the siege by a British officer, so primary for what it shows. |
+
+**Not found yet:** the printed original of the Acadians' letter to the King from Philadelphia (the reading's quote,
+"Parents were separated from children..."). Searches did not find a scan with that wording, so the app quotes it
+from the reading and gives it no source card. If the teacher knows where the reading took it from, add it as `up-letter`.
+
+The Acadian flag's colours (blue, white, red, gold star in the blue) and "Mary, Star of the Sea" are the reading's
+(page 4). The tintamarre sound is made in the browser (marsh.js `tintamarre`): pots and horns, no recording.

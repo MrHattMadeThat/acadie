@@ -133,6 +133,21 @@ own. Started 2026-11-18. Read `README.md` for the file map and `docs/SOURCES.md`
   French from Laverdière (Gutenberg #17258), English from Otis (Gutenberg #6749), and write the plain version from the
   passage alone. See docs/SOURCES.md.
 
+## Chapter 2, The Upheaval (rebuilt 2026-12-06)
+
+- Plan and reasons: `docs/UPHEAVAL_PLAN.md`. Twelve stops in `src/upheaval-content.js`, one per section of the
+  reading, each with a `year` and maybe a `tool` (`tide`, `years`, `tintamarre`, drawn by `marshTools` in main.js).
+- `src/marsh.js` is the whole chapter's world: one illustrative marsh village shown through the years
+  (`setStop(id, year)` → `apply()` decides what shows), and a New Brunswick cove east of x = 380 for 1764 and today.
+  The 1759 breach and the mission's gap are the same place (`GX`): `setBreach` reshapes the ground mesh.
+- The dike mission (`marsh.mission`, a `play` task with `mission: 'dike'`) is chapter 2's own small runner: click the timber, then the sod pile four times, then watch the tide. Watch it plays itself; played
+  earns gold, watched white. Console: `acadie.marsh.mission.state`, `acadie.marsh.mission.auto()`.
+- 1755 is shown, never played or acted: soldiers stand at the church doors, the fleet and the smoke are seen from
+  the water, then ruins. No Mi'kmaw figures are shown (the reading mentions them as neighbours; nothing to stage).
+- Chapter 2 progress is saved under `acadie-upheaval-v2`.
+- The in-app browser pane renders this at 1-5 fps; for screenshots use Playwright (headless Chromium with
+  `--use-angle=d3d11`) against the dev server, `?chapter=upheaval&stop=<id>`.
+
 ## Open items
 
 - Champlain's own words bring back the March 1605 visit (page 57) and give 12 dead, not five, at Port Royal (page 101).

@@ -16,6 +16,7 @@ import '@fontsource-variable/fraunces';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import './style.css';
+import './marsh-mission.css'; // chapter 2 dike mission (marsh.js)
 
 const params = new URLSearchParams(location.search);
 const low = params.get('q') === 'low';
@@ -101,7 +102,7 @@ function selectChapter(second) {
   setInitialHeading($('finish-title'), chapter.title);
   $('finish-idea').textContent = chapter.question;
   $('finish-chapter').textContent = second ? 'The end of chapter 2' : 'The end of chapter 1';
-  $('finish-none').textContent = second ? 'Every stop is done.' : 'Every stop is done. Next: who were the Acadians, and how did they live?';
+  $('finish-none').textContent = second ? 'Every stop is done. Next: the Loyalists. In 1783, a ship full of them landed right here at St. George.' : 'Every stop is done. Next: who were the Acadians, and how did they live?';
   $('continue-upheaval').hidden = second;
 }
 function enterMarsh(resume) {
@@ -125,17 +126,10 @@ const explore = buildExplore({ story, camera, controls, renderer, setMonth, onFo
 
 // ------------------------------------------------------------------ progress
 
-const saveKey = () => inMarsh() ? 'acadie-upheaval-integrated-v1' : 'acadie-v1';
+// chapter 2 was rebuilt on 2026-12-06 with new stops, so it keeps its progress under a new key
+const saveKey = () => inMarsh() ? 'acadie-upheaval-v2' : 'acadie-v1';
 function loadSave() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(saveKey()));
-    if (saved || !inMarsh()) return saved;
-    const old = JSON.parse(localStorage.getItem('acadie-upheaval-v1'));
-    if (!old) return null;
-    const marks = {};
-    marshStops.forEach((s, i) => { if (['white', 'gold'].includes(old.marks?.[i])) marks[s.id] = [old.marks[i]]; });
-    return { reached: THREE.MathUtils.clamp(Number(old.at) || 0, 0, marshStops.length-1), marks };
-  } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(saveKey())) || null; } catch { return null; }
 }
 function store() {
   try { localStorage.setItem(saveKey(), JSON.stringify(save)); } catch { /* private window: progress lasts this visit only */ }
@@ -180,6 +174,80 @@ function setInitialHeading(heading, title) {
 
 let current = 0, controller = null, arriveAt = null;
 
+// ------------------------------------------------------------------ chapter 2: the stop's own control
+
+// Every source chapter 2 cites, in stop order, for its Sources button and each stop's own.
+const sourcesOf = (stops) => [...new Set(stops.flatMap((s) => s.tasks.flatMap((t) => t.sources || [])))];
+const marshSourceIds = () => sourcesOf(marshStops);
+function marshTools(s, tools) {
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  if (s.tool === 'tide') {
+    const label = make('label'), slider = make('input'), status = make('output');
+    Object.assign(slider, { type: 'range', min: 0, max: 100, value: s.id === 'farm' ? 20 : 85 });
+    slider.setAttribute('aria-label', 'Bay of Fundy tide level');
+    const update = () => {
+      marsh.setTide(Number(slider.value));
+      const high = slider.value >= 48;
+      status.textContent = marsh.breach ? (slider.value > 70 ? 'High tide · the sea pours in' : high ? 'The tide is rising' : 'Low tide')
+        : high ? 'Higher sea · flap shut' : 'Lower sea · flap opens';
+      slider.setAttribute('aria-valuetext', status.textContent);
+    };
+    slider.oninput = update;
+    update();
+    label.append('Tide ', slider, status);
+    tools.append(label);
+  } else if (s.tool === 'years') {
+    const row = make('div', 'year-switch'), status = make('output');
+    const pick = (y) => {
+      marsh.setYear(y);
+      row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.year === y)));
+      status.textContent = y < 1713 ? 'Ruled by France' : 'Ruled by Britain';
+    };
+    for (const y of [1700, 1713]) {
+      const b = make('button', 'paint-button small', String(y));
+      b.type = 'button';
+      b.dataset.year = y;
+      b.onclick = () => pick(y);
+      row.append(b);
+    }
+    row.append(status);
+    tools.append(row);
+    pick(1700);
+  } else if (s.tool === 'tintamarre') {
+    const b = make('button', 'paint-button small', 'Hear the noise 🔊');
+    b.type = 'button';
+    b.onclick = () => marsh.tintamarre();
+    tools.append(b);
+  }
+  const ids = sourcesOf([s]);
+  if (ids.length) {
+    const b = make('button', 'paint-button small', ids.length > 1 ? 'Sources for this stop' : 'Source for this stop');
+    b.type = 'button';
+    b.onclick = () => openSources(ids);
+    tools.append(b);
+  }
+}
+// the dike mission (marsh.js) has the camera while it runs; the stop's view comes back after
+function marshMissionBegin() {
+  glide = null;
+  controls.enabled = false;
+  $('caption').hidden = true;
+  document.body.classList.add('in-mission');
+}
+function marshMissionEnd() {
+  document.body.classList.remove('in-mission');
+  $('caption').hidden = !!travel || document.body.classList.contains('titled');
+  if (!travel && !document.body.classList.contains('titled')) glideTo(poses[current].eye, poses[current].look);
+}
+{
+  let down = null;
+  const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', (e) => {
+    if (inMarsh() && marsh && down && e.button === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) marsh.mission.click(e, camera, cv);
+  });
+}
+
 function openStop(i) {
   const s = STOPS[i];
   $('place').textContent = s.place;
@@ -187,31 +255,7 @@ function openStop(i) {
   const tools = $('marsh-tools');
   tools.replaceChildren();
   tools.hidden = !inMarsh();
-  if (inMarsh()) {
-    if (s.id === 'tide') {
-      const label = document.createElement('label'), slider = document.createElement('input');
-      Object.assign(slider, { type: 'range', min: 0, max: 100, value: 85 });
-      slider.setAttribute('aria-label', 'Bay of Fundy tide level');
-      const status = document.createElement('output');
-      function updateTide() {
-        marsh.setTide(Number(slider.value));
-        status.textContent = slider.value < 48 ? 'Lower sea · flap opens' : 'Higher sea · flap shut';
-        slider.setAttribute('aria-valuetext', status.textContent);
-      }
-      slider.oninput = updateTide;
-      updateTide();
-      label.append('Tide ', slider, status);
-      tools.append(label);
-    }
-    const ids = s.tasks[0].sources;
-    if (ids?.length) {
-      const b = document.createElement('button');
-      b.className = 'paint-button';
-      b.textContent = s.id === 'map' ? 'Inspect the Horton plan' : 'Inspect Dièreville’s page';
-      b.onclick = () => openSources(ids);
-      tools.append(b);
-    }
-  }
+  if (inMarsh()) marshTools(s, tools);
   $('caption').hidden = false;
   setInitialHeading($('title'), s.title);
   $('step').textContent = `Stop ${i + 1} of ${STOPS.length}`;
@@ -277,7 +321,7 @@ function dropTarget(x, y) {
 
 function showTask(i, k) {
   const s = STOPS[i];
-  $('count').textContent = s.tasks.length > 1 ? `Question ${k + 1} of ${s.tasks.length}` : '';
+  $('count').textContent = s.tasks.length > 1 ? `${s.tasks[k].type === 'play' ? 'On the marsh:' : 'Question'} ${k + 1} of ${s.tasks.length}` : '';
   story.react({ type: 'task-start', index: k });
   const next = $('next');
   next.hidden = true;
@@ -288,6 +332,11 @@ function showTask(i, k) {
   drawNav(i, k);
   $('task').scrollTop = 0;
   controller = renderTask($('task'), s.tasks[k], {
+    // chapter 2's dike mission (marsh.js) takes the panel for a `play` task
+    play(body, fb, t) {
+      const h = this;
+      return marsh.mission.start(t, { body, fb, camera, done: (r) => h.done(r), onBegin: marshMissionBegin, onEnd: marshMissionEnd });
+    },
     emit: (e) => { story.react(e); tagsReact(e); },
     dropTarget,
     month: () => calendar.month,
@@ -391,6 +440,7 @@ function goTo(i, instant = false) {
   controls.enabled = false;
   document.body.classList.add('travelling');
   if (!inMarsh()) story.setStop(STOPS[i].id, STOPS[i].month);
+  else { marsh.mission.stop(); marsh.setStop(STOPS[i].id, STOPS[i].year); }
   drawChapterIndex();
 }
 
@@ -417,7 +467,7 @@ function arrive(i) {
   travel = null;
   current = i;
   const s = STOPS[i];
-  if (inMarsh()) marsh.setStop(s.id);
+  if (inMarsh()) marsh.setStop(s.id, s.year);
   $('maps-btn').hidden = inMarsh() || s.id === 'acadie';
   setMonth(s.month);
   $('calendar').hidden = !s.calendar;
@@ -630,7 +680,7 @@ function closeMaps() {
 }
 $('maps-btn').onclick = () => (mapShown ? closeMaps() : showMap('map'));
 $('maps-close').onclick = closeMaps;
-$('sources-btn').onclick = () => inMarsh() ? openSources(['up-sluice','up-work','up-horton']) : openLibrary();
+$('sources-btn').onclick = () => inMarsh() ? openSources(marshSourceIds()) : openLibrary();
 $('enter-upheaval').onclick = () => enterMarsh(true);
 $('continue-upheaval').onclick = () => enterMarsh(false);
 $('roam-sources').onclick = openLibrary;
@@ -833,6 +883,7 @@ renderer.setAnimationLoop(() => {
   t += dt;
   if (intro) stepIntro(dt);
   else if (travel) stepTravel(dt);
+  else if (inMarsh() && marsh.mission.active) { /* the dike mission has the camera (marsh.update) */ }
   else if (glide) stepGlide(dt);
   else if (document.body.classList.contains('titled')) {
     camera.position.copy(tv.eye).add(new THREE.Vector3(Math.sin(t * 0.05) * 30, 0, 0));
@@ -855,4 +906,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // for checks in the browser console
-window.acadie = { renderer, scene, explore, goTo, arrive, setMonth, story, world, poses, camera, controls, render: () => renderer.render(scene, camera), get current() { return current; }, get save() { return save; } };
+window.acadie = { get marsh() { return marsh; }, renderer, scene, explore, goTo, arrive, setMonth, story, world, poses, camera, controls, render: () => renderer.render(scene, camera), get current() { return current; }, get save() { return save; } };
