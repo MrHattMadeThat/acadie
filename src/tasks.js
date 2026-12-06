@@ -425,6 +425,7 @@ function answer3(body, fb, task, hooks) {
   const built = el('div', 'built');
   body.append(built, area);
   let wrong = 0;
+  const labels = task.labels || ['How:', 'Detail:', 'Why it matters:'];
 
   const line = (label, text) => {
     const p = el('p', 'built-line');
@@ -451,19 +452,19 @@ function answer3(body, fb, task, hooks) {
   step(task.steps[0],
     task.claims.map((c) => ({ text: c.claim, ok: true, c })),
     ({ c }) => {
-      line('How:', c.claim);
+      line(labels[0], c.claim);
       const others = task.claims.filter((x) => x !== c);
       step(task.steps[1], [
         { text: c.detail, ok: true },
         ...shuffle(others).slice(0, 2).map((x) => ({ text: x.detail, why: `That’s true, but it backs up a different point: “${x.claim}”` })),
         ...task.wrongDetails.slice(0, 1).map((t) => ({ text: t, why: 'That isn’t true. Check the reading.' })),
       ], () => {
-        line('Detail:', c.detail);
+        line(labels[1], c.detail);
         step(task.steps[2], [
           { text: c.why, ok: true },
           ...shuffle(others).slice(0, 2).map((x) => ({ text: x.why, why: `That’s a good reason, but for a different point: “${x.claim}”` })),
         ], () => {
-          line('Why it matters:', c.why);
+          line(labels[2], c.why);
           area.replaceChildren();
           fb.solved('That’s a three-part answer. On the test, write it in your own words.', task.explain);
           hooks.done({ firstTry: wrong === 0 });

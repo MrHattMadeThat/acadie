@@ -437,7 +437,7 @@ export function buildMarsh(scene, waterMaterial, peopleModel) {
     const kind = spec.kind ?? 'man';
     const f = crowd.add({
       kind, action: 'idle', heading: 0, hat: kind === 'man' ? 'felt' : kind === 'woman' ? 'bonnet' : null, ...spec,
-      colors: { coat: coats[i % coats.length], dress: '#766250', legs: '#514332', skin: skin[i % skin.length], hair: '#563b2b', hat: '#554736', ...spec.colors },
+      colors: { coat: coats[i % coats.length], dress: '#766250', legs: '#514332', skin: skin[i % skin.length], hair: '#563b2b', hat: kind === 'woman' ? '#e9e3d4' : '#554736', ...spec.colors },
     });
     if (!f) return null;
     f.base = { x: f.x, z: f.z, action: f.action, heading: f.heading };

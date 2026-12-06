@@ -198,6 +198,7 @@ function marshTools(s, tools) {
     tools.append(label);
   } else if (s.tool === 'years') {
     const row = make('div', 'year-switch'), status = make('output');
+    row.append(make('span', null, 'Click a year:'));
     const pick = (y) => {
       marsh.setYear(y);
       row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.year === y)));
@@ -255,10 +256,75 @@ function openStop(i) {
   let first = s.tasks.findIndex((_, k) => !got[k]);
   if (arriveAt === 'last') first = s.tasks.length - 1;
   arriveAt = null;
-  if (first < 0) showStopDone(i);
-  else showTask(i, first);
   drawChapterIndex();
-  $('task').scrollTop = 0;
+  tellIntro(s, i, s.tasks.some((_, k) => got[k]), () => {
+    if (first < 0) showStopDone(i);
+    else showTask(i, first);
+    $('task').scrollTop = 0;
+  });
+}
+
+// The story box reads out a sentence or two at a time, and the question waits until the last one (the user,
+// 2026-12-06: students skipped the box and clicked at answers). A stop already read, or already started, shows
+// it whole. Stops with a calendar hide the box, so they don't wait.
+const readIntros = new Set();
+let introToken = 0;
+function splitIntro(text) {
+  const parts = [];
+  for (const piece of text.split(/(?<=[.!?”])\s+(?=[A-Z0-9‘“À-Ý])/)) {
+    const prev = parts[parts.length - 1];
+    if (prev && /(?:\b[A-Z]|\bSt|\bMr|\bMrs|\bDr|\bp)\.$/.test(prev)) parts[parts.length - 1] = `${prev} ${piece}`;
+    else parts.push(piece);
+  }
+  const pages = [];
+  for (const p of parts) {
+    const last = pages[pages.length - 1];
+    if (last && last.length < 60 && last.length + p.length < 150) pages[pages.length - 1] = `${last} ${p}`;
+    else pages.push(p);
+  }
+  return pages;
+}
+function tellIntro(s, i, started, start) {
+  const token = ++introToken;
+  const text = $('intro'), tools = $('marsh-tools'), pages = splitIntro(s.intro);
+  document.getElementById('caption-next')?.remove();
+  const whole = () => { text.textContent = s.intro; tools.hidden = !inMarsh(); start(); };
+  if (s.calendar || started || readIntros.has(s.id) || pages.length < 2) return whole();
+  tools.hidden = true;
+  clearTask();
+  clearItemTags();
+  $('count').textContent = '';
+  $('next').hidden = true;
+  $('source-btn').hidden = true;
+  drawNav(i, 0);
+  $('fwd').disabled = true;
+  $('qdots').querySelectorAll('button').forEach((d) => { d.disabled = true; });
+  const wait = document.createElement('p');
+  wait.className = 'explain read-first';
+  wait.textContent = 'First, read the story in the box. Click Next in the box to keep reading. The question comes after.';
+  $('task').replaceChildren(wait);
+  const row = document.createElement('div'), n = document.createElement('span'), b = document.createElement('button');
+  row.id = 'caption-next';
+  row.className = 'caption-next';
+  b.type = 'button';
+  b.className = 'paint-button small';
+  row.append(n, b);
+  text.after(row);
+  let k = 0;
+  const show = () => {
+    text.textContent = pages[k];
+    n.textContent = `${k + 1} of ${pages.length}`;
+    b.textContent = k === pages.length - 1 ? 'To the question ▸' : 'Next ▸';
+  };
+  b.onclick = () => {
+    if (token !== introToken) return;
+    if (k < pages.length - 1) { k++; show(); return; }
+    readIntros.add(s.id);
+    row.remove();
+    whole();
+  };
+  show();
+  b.focus({ preventScroll: true });
 }
 
 // One label above each 3D part a match question links to.

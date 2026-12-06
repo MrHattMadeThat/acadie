@@ -552,3 +552,12 @@ body.roaming :is(#panel,#chapter-index) { display: none; }
 /* chapter 2: the 1700 / 1713 switch */
 #marsh-tools .year-switch { display: flex; align-items: center; gap: .4rem; }
 #marsh-tools .year-switch button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 1px; }
+/* the global .small rule gives dark ink; buttons in the story box are on dark wood (the year switch looked disabled) */
+.caption .paint-button { color: var(--frame-text); }
+.caption .year-switch button[aria-pressed="true"] { color: #ffdb96; }
+
+/* the story box reads out a sentence at a time, then the question comes (main.js tellIntro) */
+.caption-next { display: flex; align-items: center; justify-content: flex-end; gap: 1.2rem; margin-top: .6rem; }
+.caption-next span { font-size: .8rem; opacity: .75; }
+.caption-next button { font-size: .95rem; padding: .35rem .9rem; }
+.read-first { font-style: italic; }
