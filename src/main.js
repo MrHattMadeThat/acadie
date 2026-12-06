@@ -239,14 +239,6 @@ function marshMissionEnd() {
   $('caption').hidden = !!travel || document.body.classList.contains('titled');
   if (!travel && !document.body.classList.contains('titled')) glideTo(poses[current].eye, poses[current].look);
 }
-{
-  let down = null;
-  const cv = renderer.domElement;
-  cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-  cv.addEventListener('pointerup', (e) => {
-    if (inMarsh() && marsh && down && e.button === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) marsh.mission.click(e, camera, cv);
-  });
-}
 
 function openStop(i) {
   const s = STOPS[i];

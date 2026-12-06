@@ -140,8 +140,10 @@ own. Started 2026-11-18. Read `README.md` for the file map and `docs/SOURCES.md`
 - `src/marsh.js` is the whole chapter's world: one illustrative marsh village shown through the years
   (`setStop(id, year)` → `apply()` decides what shows), and a New Brunswick cove east of x = 380 for 1764 and today.
   The 1759 breach and the mission's gap are the same place (`GX`): `setBreach` reshapes the ground mesh.
-- The dike mission (`marsh.mission`, a `play` task with `mission: 'dike'`) is chapter 2's own small runner: click the timber, then the sod pile four times, then watch the tide. Watch it plays itself; played
-  earns gold, watched white. Console: `acadie.marsh.mission.state`, `acadie.marsh.mission.auto()`.
+- The dike mission (`marsh.mission`, a `play` task with `mission: 'dike'`) is chapter 2's own small runner: three
+  steps, each started by a button in the panel and played by itself, about 15 seconds (the user, 2026-12-06: the
+  click-in-the-scene version was slow and its clicks failed). Finishing earns gold. Console:
+  `acadie.marsh.mission.state`, `acadie.marsh.mission.next()`.
 - 1755 is shown, never played or acted: soldiers stand at the church doors, the fleet and the smoke are seen from
   the water, then ruins. No Mi'kmaw figures are shown (the reading mentions them as neighbours; nothing to stage).
 - Chapter 2 progress is saved under `acadie-upheaval-v2`.

@@ -552,153 +552,99 @@ export function buildMarsh(scene, waterMaterial, peopleModel) {
   // ---------------------------------------------------------------- the dike mission
 
   const mission = buildDikeMission();
+  // The dike mission: three short steps, each started by a button in the panel and played by itself (the user,
+  // 2026-12-06: quick, with a button for each step, nothing to click in the scene). About 15 seconds in all.
+  // Words are made up; the facts are the reading's and Dièreville's (pages 77-78: shared work, days repaid).
   function buildDikeMission() {
     const STEPS = [
-      { id: 'pipe', label: 'Help roll the aboiteau into the gap' },
-      { id: 'sod', label: 'Carry sod to the wall' },
-      { id: 'tide', label: 'Watch the tide come in' },
+      { id: 'pipe', label: 'Roll the aboiteau into the gap', button: 'Roll it in',
+        say: ['A neighbour', 'Every family sends someone. The flap faces the sea: it only opens one way.'] },
+      { id: 'sod', label: 'Carry sod to the wall, all together', button: 'Carry the sod',
+        say: ['A neighbour', 'Alone, this would take all summer. You help me today, I help you next week.'] },
+      { id: 'tide', label: 'Bring in the tide', button: 'Bring the tide in',
+        say: ['A neighbour', 'The wall holds. Now the rain washes the salt out. In a few years, this is a field.'] },
     ];
-    // Words are made up; the facts are the reading's and Dièreville's (pages 77-78: shared work, days repaid).
-    const LINES = {
-      start: [['A neighbour', 'Every family sends someone. A dike is too big a job for one family.']],
-      pipe: [['A neighbour', 'The flap faces the sea. It only opens one way.']],
-      sod: [['A neighbour', 'Cut the sod from the marsh and stack it tight.'], ['A neighbour', 'Alone, this would take all summer.'],
-        ['A neighbour', 'You help me today, and I help you next week.']],
-      done: [['A neighbour', 'Now the rain washes the salt out. In a few years, this is a field.']],
-    };
-    const TRIPS = 4, LOADS = COURSES * 2;
+    const TIME = { pipe: 2.5, sod: 6, tide: 4 }; // seconds each step plays
     let m = null;
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const caption = el('div', 'mission-caption');
     caption.hidden = true;
     document.getElementById('stage')?.append(caption);
 
-    function say(list) {
-      if (!m) return;
-      m.lines.push(...list);
-    }
     function drawSteps() {
       m.ui.steps.replaceChildren(...STEPS.map((s, k) => {
-        const li = el('li', k < m.step ? 'done' : k === m.step && m.live ? 'now' : '');
-        const label = s.id === 'sod' && k === m.step ? `${s.label} (${m.trips} of ${TRIPS})` : s.label;
-        li.append(el('span', 'mark', k < m.step ? '✓' : String(k + 1)), el('span', null, label));
+        const li = el('li', k < m.step ? 'done' : k === m.step ? 'now' : '');
+        li.append(el('span', 'mark', k < m.step ? '✓' : String(k + 1)), el('span', null, s.label));
         return li;
       }));
+      const s = STEPS[m.step];
+      m.ui.go.hidden = !s || m.playing;
+      if (s) m.ui.go.textContent = s.button;
     }
-    function go(f, x, z, then, action = 'walk') {
-      f.dest = { x, z, then };
-      f.action = action;
+    function say([who, text]) {
+      caption.replaceChildren(el('b', null, `${who}: `), document.createTextNode(text));
+      caption.hidden = false;
     }
+    function go(f, x, z, action = 'walk') { f.dest = { x, z }; f.action = action; }
     function walk(f, dt, speed) {
       if (!f.dest) return;
       const dx = f.dest.x - f.x, dz = f.dest.z - f.z, d = Math.hypot(dx, dz), step = speed * dt;
-      if (d <= step) {
-        f.x = f.dest.x; f.z = f.dest.z;
-        const then = f.dest.then;
-        f.dest = null;
-        f.action = 'idle';
-        then?.();
-        return;
-      }
+      if (d <= step) { f.x = f.dest.x; f.z = f.dest.z; f.dest = null; if (f.action === 'walk') f.action = 'idle'; return; }
       f.x += (dx / d) * step; f.z += (dz / d) * step;
       f.heading = Math.atan2(dx, dz);
     }
     const wallSpot = (k) => [GX - 4 + (k % 4) * 2.6, zr - 3.2];
-    function deliver() {
-      // your last load closes the wall: the neighbours' blocks are in by then, whatever the count
-      m.loads = m.trips >= TRIPS ? LOADS : Math.min(LOADS, m.loads + 1);
-      // the top course waits for your last load: the wall is done when your part is done
-      const cap = m.trips >= TRIPS ? COURSES : COURSES - 1;
-      courses.forEach((c, k) => { c.visible = k < Math.min(cap, Math.floor(m.loads / 2)); });
+    const pileSpot = (k) => [PILE[0] + (k - 1.5) * 1.1, PILE[1] + 1.2];
+    // during the sod step everyone shuttles: to the pile empty-handed, back to the wall with a block
+    function shuttle(f, k) {
+      if (f.dest) return;
+      const loaded = f.tool === 'crate';
+      crowd.setTool(f, loaded ? null : 'crate');
+      if (loaded) go(f, ...pileSpot(k));
+      else go(f, ...wallSpot(k), 'carry');
     }
-    function neighbourLoop(f, k) {
-      if (!m || m.step !== 1) return;
-      go(f, PILE[0] + (k - 1) * 1.2, PILE[1] + 1, () => {
-        crowd.setTool(f, 'crate');
-        setTimeout(() => {
-          if (!m || m.step !== 1) return;
-          go(f, ...wallSpot(k + 1), () => { crowd.setTool(f, null); deliver(); setTimeout(() => neighbourLoop(f, k), 400 + k * 300); }, 'carry');
-        }, 300);
-      });
-    }
-    function trip() {
-      if (m.busy || m.step !== 1 || m.trips >= TRIPS) return;
-      m.busy = true;
-      const you = groups.dike[0];
-      go(you, PILE[0] + 1.6, PILE[1] + 1.2, () => {
-        crowd.setTool(you, 'crate');
-        go(you, ...wallSpot(0), () => {
-          crowd.setTool(you, null);
-          m.trips++;
-          deliver();
-          m.busy = false;
-          if (m.trips === 2) say([LINES.sod[1]]);
-          if (m.trips === 3) say([LINES.sod[2]]);
-          if (m.trips >= TRIPS) next();
-          drawSteps();
-        }, 'carry');
-      });
-    }
-    function next() {
-      m.step++;
-      drawSteps();
-      if (m.step === 1) {
-        say([LINES.pipe[0], LINES.sod[0]]);
-        m.ui.hint.textContent = 'Click the sod pile to fetch a block. Your neighbours carry too.';
-        groups.dike.slice(1).forEach((f, k) => neighbourLoop(f, k));
-      } else if (m.step === 2) {
-        m.ui.hint.textContent = 'The tide is coming in. Watch the wall and the flap.';
-        groups.dike.slice(1).forEach((f) => { crowd.setTool(f, null); go(f, f.base.x, f.base.z); });
-        m.tideT = 0;
-      } else if (m.step === 3) finish();
-    }
-    function finish() {
-      m.live = false;
-      say(LINES.done);
-      m.ui.hint.textContent = '';
-      m.ui.watch.remove();
-      m.fb.solved(m.watched ? 'Watched.' : 'Done.', 'The whole village built the dikes together, one sod block at a time. The flap on the aboiteau keeps the sea out.');
-      m.done({ firstTry: !m.watched });
-      const mine = m;
-      setTimeout(() => { if (m === mine) stop(); }, 4200);
-    }
-    function start(task, { body, fb, done, onBegin, onEnd, camera }) {
-      stop();
-      const ui = { steps: el('ol', 'mission-steps'), hint: el('p', 'mission-keys'), row: el('div', 'mission-actions') };
-      ui.go = document.createElement('button');
-      ui.go.type = 'button';
-      ui.go.className = 'paint-button primary';
-      ui.go.textContent = 'Start';
-      ui.watch = document.createElement('button');
-      ui.watch.type = 'button';
-      ui.watch.className = 'paint-button small mission-watch';
-      ui.watch.textContent = 'Watch it';
-      ui.row.append(ui.go, ui.watch);
-      ui.hint.textContent = 'You will click to work. Played: gold. Watched: white.';
-      body.append(ui.steps, ui.hint, ui.row);
-      m = { ui, fb, done, onEnd, camera, step: 0, trips: 0, loads: 0, live: false, watched: false, busy: false, lines: [], line: null, lineT: 0, auto: 0, tideT: -1, pipeT: -1 };
-      drawSteps();
-      const begin = (watch) => {
-        m.live = true;
-        m.watched = m.watching = watch;
-        ui.go.remove();
-        if (watch) { ui.watch.textContent = 'Let me play'; fb.say('Watching. Click the sod pile any time to take over.'); }
-        onBegin();
+    function play() {
+      if (!m || m.playing) return;
+      if (!m.begun) {
+        m.begun = true;
+        m.onBegin();
         missionOn = true;
         apply();
         setTide(30);
-        say(LINES.start);
-        m.ui.hint.textContent = 'Click the aboiteau timber lying on the marsh.';
-        drawSteps();
-      };
-      ui.go.onclick = () => begin(false);
-      ui.watch.onclick = () => {
-        if (!m.live) return begin(true);
-        m.auto = 0;
-        m.watching = !m.watching;
-        m.watched ||= m.watching;
-        ui.watch.textContent = m.watching ? 'Let me play' : 'Watch it';
-      };
+      }
+      m.playing = true;
+      m.t = 0;
+      m.fb.clear();
+      say(STEPS[m.step].say);
+      const [you, helper] = groups.dike;
+      if (STEPS[m.step].id === 'pipe') { you.action = helper.action = 'push'; }
+      if (STEPS[m.step].id === 'sod') groups.dike.forEach((f, k) => { f.dest = null; crowd.setTool(f, null); go(f, ...pileSpot(k)); });
+      drawSteps();
+    }
+    function endStep() {
+      m.playing = false;
+      const id = STEPS[m.step].id;
+      if (id === 'sod') groups.dike.forEach((f, k) => { crowd.setTool(f, null); go(f, f.base.x, f.base.z); });
+      m.step++;
+      drawSteps();
+      if (m.step >= STEPS.length) finish();
+    }
+    function finish() {
+      m.fb.solved('Done.', m.task.explain);
+      m.done({ firstTry: true });
+      const mine = m;
+      setTimeout(() => { if (m === mine) stop(); }, 3500);
+    }
+    function start(task, { body, fb, done, onBegin, onEnd, camera }) {
+      stop();
+      const ui = { steps: el('ol', 'mission-steps'), row: el('div', 'mission-actions') };
+      ui.go = el('button', 'paint-button primary');
+      ui.go.type = 'button';
+      ui.go.onclick = play;
+      ui.row.append(ui.go);
+      body.append(ui.steps, ui.row);
+      m = { ui, fb, done, task, onBegin, onEnd, camera, step: 0, t: 0, playing: false, begun: false };
+      drawSteps();
       const mine = m;
       return { stop: () => { if (m === mine) stop(); } };
     }
@@ -709,82 +655,46 @@ export function buildMarsh(scene, waterMaterial, peopleModel) {
       caption.hidden = true;
       if (missionOn) {
         missionOn = false;
+        for (const f of groups.dike || []) crowd.setTool(f, null);
         apply();
         setTide(60);
-        for (const f of groups.dike || []) crowd.setTool(f, null);
         was.onEnd?.();
       }
     }
-    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-    function click(ev, camera, canvas) {
-      if (!m?.live) return false;
-      const r = canvas.getBoundingClientRect();
-      ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      if (m.watching) { m.watching = false; m.ui.watch.textContent = 'Watch it'; }
-      if (m.step === 0 && ray.intersectObject(pipe, true).length) { roll(); return true; }
-      if (m.step === 1 && ray.intersectObject(sodPile, true).length) { trip(); return true; }
-      return false;
-    }
-    function roll() {
-      if (m.pipeT >= 0) return;
-      const [you, helper] = groups.dike;
-      go(you, PIPE_FROM.x - 1.5, PIPE_FROM.z, () => { m.pipeT = 0; });
-      go(helper, PIPE_FROM.x + 1.5, PIPE_FROM.z);
-    }
     const eyeWant = new THREE.Vector3(GX + 16, 11, zr - 22), lookWant = new THREE.Vector3(GX - 2, 1.5, zr - 5);
-    function update(dt, t) {
-      if (!m) return;
-      const speed = m.watching ? 2.4 : 1;
-      const step = dt * speed;
-      if (m.live && m.camera) {
-        const k = 1 - Math.exp(-dt * 1.6);
-        m.camera.position.lerp(eyeWant, k);
-        m.lookAt = (m.lookAt || lookWant.clone()).lerp(lookWant, k);
-        m.camera.lookAt(m.lookAt);
-      }
-      for (const f of groups.dike || []) walk(f, step, 2.3);
-      // the timber slides into the creek bed
-      if (m.pipeT >= 0 && m.step === 0) {
-        m.pipeT = Math.min(1, m.pipeT + step / 3);
-        pipe.position.lerpVectors(PIPE_FROM, PIPE_TO, sm(0, 1, m.pipeT));
-        pipe.position.y = THREE.MathUtils.lerp(ground(PIPE_FROM.x, PIPE_FROM.z), PIPE_TO.y, sm(0, 1, m.pipeT));
-        pipe.rotation.y = THREE.MathUtils.lerp(-0.9, 0, sm(0, 1, m.pipeT));
+    function update(dt) {
+      if (!m?.begun) return;
+      const k = 1 - Math.exp(-dt * 2);
+      m.camera.position.lerp(eyeWant, k);
+      m.lookAt = (m.lookAt || lookWant.clone()).lerp(lookWant, k);
+      m.camera.lookAt(m.lookAt);
+      for (const f of groups.dike || []) walk(f, dt, 4);
+      if (!m.playing) return;
+      const id = STEPS[m.step].id;
+      m.t += dt;
+      const u = Math.min(1, m.t / TIME[id]);
+      if (id === 'pipe') {
+        pipe.position.lerpVectors(PIPE_FROM, PIPE_TO, sm(0, 1, u));
+        pipe.position.y = THREE.MathUtils.lerp(ground(PIPE_FROM.x, PIPE_FROM.z), PIPE_TO.y, sm(0, 1, u));
+        pipe.rotation.y = THREE.MathUtils.lerp(-0.9, 0, sm(0, 1, u));
         const [you, helper] = groups.dike;
-        you.x = pipe.position.x - 1.4; you.z = pipe.position.z - 2; you.action = 'push'; you.heading = Math.PI * 0.2;
-        helper.x = pipe.position.x + 1.4; helper.z = pipe.position.z - 2; helper.action = 'push'; helper.heading = Math.PI * 0.2;
-        if (m.pipeT >= 1) { you.action = helper.action = 'idle'; m.pipeT = 2; next(); }
+        Object.assign(you, { x: pipe.position.x - 1.4, z: pipe.position.z - 2, heading: 0.6 });
+        Object.assign(helper, { x: pipe.position.x + 1.4, z: pipe.position.z - 2, heading: 0.6 });
+        if (u >= 1) you.action = helper.action = 'idle';
+      } else if (id === 'sod') {
+        groups.dike.forEach(shuttle);
+        courses.forEach((c, n) => { c.visible = n < Math.round(u * COURSES); });
+      } else if (id === 'tide') {
+        setTide(30 + 68 * sm(0, 1, u));
       }
-      // the tide rises against the finished wall
-      if (m.step === 2 && m.tideT >= 0) {
-        m.tideT = Math.min(1, m.tideT + step / 7);
-        setTide(30 + 68 * sm(0, 1, m.tideT));
-        if (m.tideT >= 1) { m.tideT = -1; next(); }
-      }
-      // Watch it: the autopilot clicks for you, a beat after each thing is ready
-      if (m.watching && m.live) {
-        m.auto += step;
-        if (m.auto > 1) {
-          m.auto = 0;
-          if (m.step === 0) roll();
-          else if (m.step === 1) trip();
-        }
-      }
-      // one line at a time, in the caption strip
-      if (m.line) { m.lineT -= dt; if (m.lineT <= 0) { m.line = null; caption.hidden = true; } }
-      if (!m.line && m.lines.length) {
-        m.line = m.lines.shift();
-        m.lineT = Math.min(5.5, 2.4 + m.line[1].length * 0.05);
-        caption.replaceChildren(el('b', null, `${m.line[0]}: `), document.createTextNode(m.line[1]));
-        caption.hidden = false;
-      }
+      if (u >= 1) endStep();
     }
     return {
-      start, stop, update, click,
+      start, stop, update,
       place() { pipe.position.copy(PIPE_FROM); pipe.position.y = ground(PIPE_FROM.x, PIPE_FROM.z); pipe.rotation.y = -0.9; },
-      get active() { return !!m?.live; },
-      get state() { return m && { step: STEPS[m.step]?.id ?? 'done', trips: m.trips, loads: m.loads, watching: !!m.watching }; },
-      auto() { if (m?.live) { m.watching = m.watched = true; } },
+      get active() { return !!m?.begun; },
+      get state() { return m && { step: STEPS[m.step]?.id ?? 'done', playing: m.playing }; },
+      next: play, // for checks in the console: acadie.marsh.mission.next()
     };
   }
 
