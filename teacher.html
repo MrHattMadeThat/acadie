@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/src/paint.css" />
+    <title>Acadie · Teacher Summary</title>
+    <meta name="description" content="Combine student CSV score files from Acadie to see which questions the class struggled with most." />
+  </head>
+  <body>
+    <div class="t-shell">
+      <header class="t-head">
+        <div>
+          <p class="t-eyebrow">Acadie · Teacher tool</p>
+          <h1>Class Score Summary</h1>
+          <p class="t-sub">Drop the student <code>.csv</code> files downloaded from Teams to see which questions everyone struggled with. Everything stays in your browser&mdash;no files are uploaded anywhere.</p>
+        </div>
+        <div class="t-head-actions">
+          <a class="paint-button" href="./">← Back to Acadie</a>
+        </div>
+      </header>
+
+      <section id="dropzone" class="t-drop" aria-label="Drop student CSV files here">
+        <div class="t-drop-inner">
+          <p class="t-drop-title">Drop student <code>.csv</code> files or a Teams submission folder here</p>
+          <p class="t-drop-hint">Nested folders from Teams &ldquo;Download all&rdquo; work too.</p>
+          <div class="t-drop-buttons">
+            <button id="pick-files" class="paint-button primary" type="button">Choose CSV files</button>
+            <button id="pick-folder" class="paint-button" type="button">Choose folder</button>
+            <button id="clear-all" class="paint-button" type="button" hidden>Clear loaded files</button>
+          </div>
+          <input id="file-input" type="file" accept=".csv,text/csv" multiple hidden />
+          <input id="folder-input" type="file" webkitdirectory multiple hidden />
+        </div>
+      </section>
+
+      <p id="notice" class="t-notice" role="status" hidden></p>
+
+      <main id="report" hidden>
+        <div class="t-toolbar">
+          <div id="chapter-tabs" class="t-tabs" role="tablist" aria-label="Chapters"></div>
+          <div class="t-exports">
+            <button id="export-questions" class="paint-button small" type="button">Download question report (.csv)</button>
+            <button id="export-class" class="paint-button small" type="button">Download class table (.csv)</button>
+          </div>
+        </div>
+
+        <section class="t-stats" aria-label="Class overview">
+          <article class="t-stat">
+            <span class="t-stat-label">Students</span>
+            <strong id="stat-students" class="t-stat-value">0</strong>
+          </article>
+          <article class="t-stat">
+            <span class="t-stat-label">Avg first-try score</span>
+            <strong id="stat-avg" class="t-stat-value">0%</strong>
+            <span id="stat-avg-sub" class="t-stat-sub"></span>
+          </article>
+          <article class="t-stat t-stat-wide">
+            <span class="t-stat-label">Most struggled with</span>
+            <strong id="stat-hardest" class="t-stat-value">&mdash;</strong>
+            <span id="stat-hardest-sub" class="t-stat-sub"></span>
+          </article>
+        </section>
+
+        <section class="t-section">
+          <div class="t-section-head">
+            <div>
+              <h2>Questions to review</h2>
+              <p class="t-section-note">Click any question to see which students missed it on the first try.</p>
+            </div>
+            <div class="t-controls">
+              <div class="t-seg" role="group" aria-label="Sort questions">
+                <button id="sort-hardest" type="button" aria-pressed="true">Hardest first</button>
+                <button id="sort-order" type="button" aria-pressed="false">Chapter order</button>
+              </div>
+              <label class="t-check">
+                <input id="only-missed" type="checkbox" />
+                <span>Only missed</span>
+              </label>
+            </div>
+          </div>
+          <div class="t-table-wrap">
+            <table class="t-table">
+              <thead>
+                <tr>
+                  <th style="width: 150px;">Stop</th>
+                  <th>Question</th>
+                  <th style="width: 210px;">Missed on 1st try</th>
+                  <th style="width: 120px;">Avg wrong tries</th>
+                </tr>
+              </thead>
+              <tbody id="questions-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="t-section">
+          <div class="t-section-head">
+            <div>
+              <h2>Students</h2>
+              <p class="t-section-note">Click a student to see the questions they missed on their first try.</p>
+            </div>
+          </div>
+          <div class="t-table-wrap">
+            <table class="t-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th style="width: 140px;">First-try score</th>
+                  <th style="width: 90px;">%</th>
+                  <th style="width: 120px;">Wrong tries</th>
+                  <th style="width: 130px;">Retried to gold</th>
+                  <th style="width: 115px;">Date</th>
+                </tr>
+              </thead>
+              <tbody id="students-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/teacher.js"></script>
+  </body>
+</html>

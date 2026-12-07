@@ -380,7 +380,7 @@ body:not(.intro) .dawn-line { display: none; }
   background: linear-gradient(180deg, rgba(29,42,51,0) 25%, rgba(29,42,51,.6)); }
 .overlay[hidden] { display: none; }
 .overlay .card {
-  position: relative; overflow: hidden; max-width: 580px; padding: 34px 34px 28px;
+  position: relative; overflow-x: hidden; overflow-y: auto; max-width: 580px; max-height: calc(100vh - 32px); padding: 34px 34px 28px;
   background: var(--lenticels), var(--bark); box-shadow: 0 14px 44px rgba(0,0,0,.45);
 }
 .band { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: var(--beads); }
@@ -391,6 +391,18 @@ body:not(.intro) .dawn-line { display: none; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .review:not(:empty)::before { content: 'Worth another look:'; display: block; font-weight: 700; margin: 0 0 4px -20px; }
 .review li { margin: 4px 0; }
+.score-export { margin: 16px 0 14px; padding: 12px 14px; background: var(--bark-2); border: 1.5px solid var(--bark-3); }
+.score-label { display: block; font: 700 13px/1.2 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--purple); margin-bottom: 8px; }
+.score-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; }
+.score-input {
+  flex: 1 1 180px; min-width: 0; padding: 8px 11px; font: 400 15px/1.2 var(--sans);
+  color: var(--ink); background: #fffdf7; border: 1.5px solid var(--frame-wood);
+}
+.score-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.score-status { margin: 7px 0 0; font-size: 13.5px; color: var(--ink-2); min-height: 0; }
+.score-status:empty { display: none; }
+.score-status.bad { color: #8c2318; font-weight: 700; }
+.score-status.good { color: #1f5c3a; font-weight: 700; }
 body.loading::after { content: 'Loading the river\2026'; position: fixed; inset: 0; display: grid; place-items: center; color: var(--shell); font: 600 20px var(--display); z-index: 20; background: #1d2a33; }
 
 /* ------------------------------------------------ short screens (a 768px laptop once the browser's bars are in) */

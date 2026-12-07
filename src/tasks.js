@@ -6,7 +6,7 @@
 //   { type: 'item-correct', pick, item, answer } a match item was answered correctly
 //   { type: 'option', pick }                    a choice option linked to a 3D part was clicked
 // hooks.dropTarget(x, y) returns the 3D part name under a screen point, for answers dragged onto the scene.
-// hooks.done({ firstTry }) when the task is solved.
+// hooks.done({ firstTry, wrong }) when the task is solved.
 // hooks.month() gives the month the calendar card is on (for `when` tasks).
 // hooks.play(body, fb, task) starts a `play` task's mission panel and returns { stop() }.
 //
@@ -134,7 +134,7 @@ function choice(body, fb, task, hooks) {
         b.classList.add('right');
         buttons.forEach((x) => (x.disabled = true));
         fb.solved('Yes.', task.explain);
-        hooks.done({ firstTry: wrong === 0 });
+        hooks.done({ firstTry: wrong === 0, wrong });
       } else {
         wrong++;
         b.classList.add('wrong');
@@ -184,7 +184,7 @@ function multi(body, fb, task, hooks) {
       check.remove();
       body.querySelector('.hint')?.remove();
       fb.solved(`All ${want}.`, task.explain);
-      hooks.done({ firstTry: tries === 1 });
+      hooks.done({ firstTry: tries === 1, wrong: tries - 1 });
       return;
     }
     for (const o of bad) {
@@ -314,7 +314,7 @@ function order(body, fb, task, hooks) {
       list.style.gridTemplateRows = `repeat(${Math.ceil(n / 2)}, auto)`;
       draw();
       fb.solved('That’s the order.', task.explain);
-      hooks.done({ firstTry: tries === 1 });
+      hooks.done({ firstTry: tries === 1, wrong: tries - 1 });
       return;
     }
     draw();
@@ -367,7 +367,7 @@ function match(body, fb, task, hooks) {
         if (wide) rows.remove();
         else palette.remove();
         fb.solved('All matched.', task.explain);
-        hooks.done({ firstTry: wrong === 0 });
+        hooks.done({ firstTry: wrong === 0, wrong });
       } else if (item === current || !current || done.has(current.id)) {
         select(task.items.find((it) => !done.has(it.id)));
       }
@@ -467,7 +467,7 @@ function answer3(body, fb, task, hooks) {
           line(labels[2], c.why);
           area.replaceChildren();
           fb.solved('That’s a three-part answer. On the test, write it in your own words.', task.explain);
-          hooks.done({ firstTry: wrong === 0 });
+          hooks.done({ firstTry: wrong === 0, wrong });
         });
       });
     });
@@ -489,7 +489,7 @@ function when(body, fb, task, hooks) {
       go.remove();
       body.querySelector('.hint')?.remove();
       fb.solved('Yes.', task.explain);
-      hooks.done({ firstTry: wrong === 0 });
+      hooks.done({ firstTry: wrong === 0, wrong });
     } else {
       wrong++;
       fb.say(m < Math.min(...task.answer) ? task.hints.early : task.hints.late, 'bad');
@@ -555,7 +555,7 @@ function mapfind(body, fb, task, hooks) {
         marks.prepend(route);
       }
       fb.solved('Found it.', task.explain);
-      hooks.done({ firstTry: wrong === 0 });
+      hooks.done({ firstTry: wrong === 0, wrong });
     } else {
       wrong++;
       const [x, y] = [p.x, p.y];
@@ -653,7 +653,7 @@ function mapmatch(body, fb, task, hooks) {
         }
         body.querySelector('.hint')?.remove();
         fb.solved('All named.', task.explain);
-        hooks.done({ firstTry: wrong === 0 });
+        hooks.done({ firstTry: wrong === 0, wrong });
       }
     } else {
       wrong++;

@@ -12,6 +12,7 @@ import { buildExplore } from './explore.js';
 import { renderTask, clearTask } from './tasks.js';
 import { openSources, openLibrary, close as closeSources } from './source-viewer.js';
 import { EXCERPTS } from './sources.js';
+import { buildScoreCsv, downloadCsv } from './scores.js';
 import '@fontsource-variable/fraunces';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
@@ -95,7 +96,7 @@ function selectChapter(second) {
   if (marsh) marsh.root.visible = second;
   world.terrain.visible = story.explore.root.visible = !second;
   poses = STOPS.map(s => second ? { eye: V(marshViews[s.id].eye), look: V(marshViews[s.id].look) } : pose(VIEWS[s.id]));
-  save = loadSave() || { reached: 0, marks: {} };
+  save = loadSave() || { reached: 0, marks: {}, first: {} };
   current = 0;
   const chapter = CHAPTERS[second ? 1 : 0];
   document.title = 'Acadie · ' + chapter.title;
@@ -134,8 +135,9 @@ function loadSave() {
 function store() {
   try { localStorage.setItem(saveKey(), JSON.stringify(save)); } catch { /* private window: progress lasts this visit only */ }
 }
-let save = loadSave() || { reached: 0, marks: {} };
+let save = loadSave() || { reached: 0, marks: {}, first: {} };
 const marksFor = (id) => (save.marks[id] ||= []);
+const firstFor = (id) => ((save.first ||= {})[id] ||= []);
 
 function drawChapterIndex() {
   $('chapter-index').replaceChildren(...STOPS.map((stop, i) => {
@@ -398,9 +400,11 @@ function showTask(i, k) {
     emit: (e) => { story.react(e); tagsReact(e); },
     dropTarget,
     month: () => calendar.month,
-    done: ({ firstTry }) => {
+    done: ({ firstTry, wrong }) => {
       const got = marksFor(s.id);
       if (!got[k]) got[k] = firstTry ? 'gold' : 'white';
+      const firstRun = firstFor(s.id);
+      if (!firstRun[k]) firstRun[k] = { firstTry: !!firstTry, wrong: typeof wrong === 'number' ? wrong : null };
       store();
       drawChapterIndex();
       story.react({ type: 'task-done', index: k });
@@ -621,7 +625,7 @@ function endIntro() {
 // ------------------------------------------------------------------ title and finish
 
 function start(fresh) {
-  if (fresh) { save = { reached: 0, marks: {} }; store(); }
+  if (fresh) { save = { reached: 0, marks: {}, first: {} }; store(); }
   $('title-screen').hidden = true;
   document.body.classList.remove('titled');
   world.setEvening(0);
@@ -651,7 +655,33 @@ function finish() {
     list.append(li);
   });
   $('finish-none').hidden = list.children.length > 0;
+  $('student-name').value = '';
+  $('score-status').textContent = '';
+  $('score-status').className = 'score-status';
   $('finish').hidden = false;
+}
+
+function exportScores() {
+  const input = $('student-name');
+  const status = $('score-status');
+  const name = input.value.trim();
+  if (!name) {
+    status.textContent = 'Type your name first so your teacher knows whose file it is.';
+    status.className = 'score-status bad';
+    input.focus();
+    return;
+  }
+  const second = inMarsh();
+  const { filename, csv } = buildScoreCsv({
+    studentName: name,
+    chapter: CHAPTERS[second ? 1 : 0],
+    chapterNumber: second ? 2 : 1,
+    stops: STOPS,
+    save,
+  });
+  downloadCsv(filename, csv);
+  status.textContent = `Saved ${filename}. Upload it to your Teams assignment.`;
+  status.className = 'score-status good';
 }
 
 // ------------------------------------------------------------------ Champlain's maps
@@ -908,7 +938,9 @@ $('restart').onclick = () => start(true);
 $('restart').hidden = !loadSave();
 $('start').textContent = save.reached > 0 ? 'Carry on' : 'Sail up the river';
 $('skip').onclick = () => { if (intro) endIntro(); };
-$('again').onclick = () => { $('finish').hidden = true; start(true); };
+$('again').onclick = () => { $('student-name').value = ''; $('finish').hidden = true; start(true); };
+$('download-scores').onclick = exportScores;
+$('student-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); exportScores(); } });
 $('collapse').onclick = () => {
   document.body.classList.toggle('collapsed');
   $('collapse').setAttribute('aria-expanded', String(!document.body.classList.contains('collapsed')));
