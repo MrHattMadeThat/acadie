@@ -7,6 +7,7 @@ import { INFO, SCENES } from '../src/stories.js';
 
 import { marshStops } from '../src/upheaval-content.js';
 import { marshViews } from '../src/marsh.js';
+import { BOARDS, VALUES as JP_VALUES } from '../src/jeopardy-content.js';
 const STOPS = [...islandStops, ...marshStops];
 
 // Keep in step with the `picks` list in src/scene.js.
@@ -70,6 +71,27 @@ for (const s of STOPS) {
     } else fail(w, `unknown type ${t.type}`);
   });
 }
+// Class Jeopardy: 6 × 5 clues a board, each with a clue and an answer; picture clues name a stop of their own chapter
+for (const [id, b] of Object.entries(BOARDS)) {
+  const stops = id === 'upheaval' ? marshStops : islandStops;
+  if (!stops.length) fail(`jeopardy ${id}`, 'no chapter for this board');
+  if (b.categories.length !== 6) fail(`jeopardy ${id}`, `needs 6 categories, has ${b.categories.length}`);
+  let pictures = 0;
+  b.categories.forEach((cat, c) => {
+    if (!cat.name) fail(`jeopardy ${id} ${c}`, 'category needs a name');
+    if (cat.clues.length !== JP_VALUES.length) fail(`jeopardy ${id} ${cat.name}`, `needs ${JP_VALUES.length} clues`);
+    cat.clues.forEach((q, r) => {
+      const w = `jeopardy ${id} ${cat.name} ${JP_VALUES[r]}`;
+      if (!q.clue || !q.answer) fail(w, 'needs a clue and an answer');
+      if (q.scene) {
+        pictures++;
+        if (!stops.some((s) => s.id === q.scene.stop)) fail(w, `scene stop ${q.scene.stop} isn't a stop in this chapter`);
+      }
+    });
+  });
+  if (!b.placeholder && pictures < 3) fail(`jeopardy ${id}`, `only ${pictures} picture clues`);
+}
+
 for (const [m, c] of CALENDAR.entries()) for (const k of ['fr', 'pk', 'camp']) if (!c[k]) fail(`calendar ${m}`, `missing ${k}`);
 
 // The sources (src/sources.js): every passage is whole, every page image exists, and everything that cites one

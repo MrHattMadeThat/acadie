@@ -150,6 +150,24 @@ own. Started 2026-11-18. Read `README.md` for the file map and `docs/SOURCES.md`
 - The in-app browser pane renders this at 1-5 fps; for screenshots use Playwright (headless Chromium with
   `--use-angle=d3d11`) against the dev server, `?chapter=upheaval&stop=<id>`.
 
+## Class Jeopardy (step 1 built 2026-12-09)
+
+- Plan and the teacher's answers: `docs/JEOPARDY_PLAN.md`. The teacher runs it on the projector from the title
+  screen's **Class Jeopardy** button. `src/jeopardy.js` (+ `jeopardy.css`) is the whole game; boards are in
+  `src/jeopardy-content.js` (6 x 5, one per chapter). Both boards are written (2026-12-09), awaiting the teacher's
+  read. A board still being written sets `placeholder: true`, which puts a warning on the setup screen.
+- Clue rules (the teacher, 2026-12-09): 100-200 recall a fact, 300-400 put two together, 500 asks why. Facts from the
+  reading or anything the game already teaches with a source. Hard history asked plainly as fact and cause. Plain
+  category names. About one picture clue a category; the picture-clue card sits at the top, over the sky. Check a
+  stop's view actually shows the clue's subject (the `plan` view is too far off to use).
+- **Use only what the class covered.** The teacher's own test, "Acadie and Sources Quiz" (standard + accommodated, in
+  the user's Downloads, 2026-12-09), is the best guide to that: the class won't recall Lawrence, Winslow as an answer,
+  Huguenots, the trades on the island, Boston, or Memramcook/Bouctouche/Caraquet. The quiz calls them Passamaquoddy.
+- Scoring: right adds; the first wrong answer is free; a failed steal loses the value. Two Daily Doubles (never the
+  100 row; bet up to the score or 500). Saved under `acadie-jeopardy-v1`; Undo snapshots the whole state.
+- main.js hooks: `jpWorld()` shows a chapter's world behind the board (`JP_BACKDROP`) and flies to a picture clue's
+  `scene.stop`. `npm run check` checks the boards. Console: `acadie.jeopardy.state`.
+
 ## Open items
 
 - Champlain's own words bring back the March 1605 visit (page 57) and give 12 dead, not five, at Port Royal (page 101).

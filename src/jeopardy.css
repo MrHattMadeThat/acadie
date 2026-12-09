@@ -1,0 +1,156 @@
+/* Class Jeopardy (jeopardy.js): built for a projector, read from the back of the room. */
+
+body.jeopardy #topbar, body.jeopardy #panel, body.jeopardy .caption, body.jeopardy #calendar,
+body.jeopardy #maps, body.jeopardy #chapter-index { display: none !important; }
+
+.jp {
+  position: fixed; inset: 0; z-index: 12;
+  display: flex; flex-direction: column;
+  font-family: var(--sans);
+  color: var(--shell);
+}
+.jp[hidden] { display: none; }
+/* the chapter's world shows dimly behind the board, and clearly behind a picture clue */
+.jp.jp-in-game { background: #0f1614d9; }
+.jp.jp-in-game.jp-scene { background: transparent; }
+.jp:not(.jp-in-game) { background: linear-gradient(0deg, #16120ccc, #16120c55); }
+
+.jp-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 10px; gap: 10px; }
+.jp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* ------------------------------------------------ setup and final scores */
+.jp-setup {
+  margin: auto; width: min(760px, 100%); max-height: 100%; overflow: auto;
+  padding: 26px 30px 24px; box-shadow: 4px 6px 0 #0008;
+}
+.jp-setup h1 { font: 650 2.3rem/1.05 var(--display); margin: 4px 0 12px; letter-spacing: -.03em; }
+.jp-setup h2 { font: 700 .82rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin: 18px 0 8px; }
+.jp-setup .small { margin: 14px 0; line-height: 1.45; color: var(--ink-2); }
+.jp-setup .eyebrow { color: var(--purple); letter-spacing: .16em; margin: 0; }
+.jp-resume { padding: 12px 14px; background: var(--purple-soft); border-left: 5px solid var(--purple); }
+.jp-resume p { margin: 0 0 10px; }
+.jp-or { margin: 16px 0 0; font-weight: 700; }
+.jp-note { margin: 12px 0 0; padding: 8px 12px; background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.jp-choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.jp-pill {
+  padding: 10px 16px; font: 700 1rem var(--sans); cursor: pointer;
+  background: var(--bark-2); color: var(--ink); border: 2px solid var(--line);
+}
+.jp-pill[aria-pressed="true"] { background: var(--purple); color: var(--shell); border-color: var(--purple); }
+.jp-pill:focus-visible, .jp-select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.jp-select { font: 700 1rem var(--sans); padding: 8px 10px; border: 2px solid var(--line); background: var(--shell); color: var(--ink); }
+.jp-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.jp-names .score-input { width: 100%; min-width: 0; }
+
+.jp-final { list-style: none; margin: 8px 0 18px; padding: 0; counter-reset: place; }
+.jp-final li {
+  counter-increment: place; display: flex; align-items: baseline; gap: 12px;
+  padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 1.25rem;
+}
+.jp-final li::before { content: counter(place) "."; width: 1.8em; color: var(--ink-2); font-weight: 700; }
+.jp-final li span { flex: 1; }
+.jp-final li b { font: 700 1.5rem var(--display); }
+.jp-final li.top { background: #efc07955; }
+
+/* ------------------------------------------------ the board */
+.jp-head { display: flex; align-items: center; gap: 16px; }
+.jp-title { display: flex; flex-direction: column; }
+.jp-title .eyebrow { color: var(--gold); letter-spacing: .16em; font-size: .78rem; margin: 0; }
+.jp-title strong { font: 650 1.7rem/1 var(--display); }
+.jp-picks { margin: 0 auto 0 12px; font-size: 1.05rem; color: #e0ddca; }
+.jp-picks b { color: var(--gold); }
+.jp-tools { display: flex; gap: 8px; }
+.jp-tools .paint-button { padding: .45em .9em; font-size: .92rem; }
+
+.jp-grid {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: auto repeat(5, 1fr);
+  gap: 6px;
+}
+.jp-cat {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 3.6em; padding: 6px 8px;
+  background: var(--paint-grain), #203631; border-bottom: 4px solid var(--gold);
+  font: 700 clamp(.95rem, 1.45vw, 1.35rem)/1.15 var(--sans); text-transform: uppercase; letter-spacing: .03em;
+}
+.jp-square {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font: 700 clamp(1.8rem, 3.6vw, 3.4rem)/1 var(--display); color: var(--gold);
+  background: var(--paint-grain), var(--frame-face);
+  border: 2px solid; border-color: var(--frame-light) var(--frame-shade) var(--frame-shade) var(--frame-wood);
+  box-shadow: var(--frame-bevel); cursor: pointer;
+  transition: background-color .12s;
+  text-shadow: 2px 2px 0 #0008;
+}
+.jp-square:hover:not(:disabled) { --frame-face: linear-gradient(160deg, #514031, #30251f); }
+.jp-square:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+.jp-square:disabled { cursor: default; background: #ffffff0d; border-color: #ffffff1a; box-shadow: none; }
+.jp-square small { font: 700 clamp(.75rem, 1vw, .95rem) var(--sans); color: #e0ddcaaa; text-shadow: none; }
+
+/* ------------------------------------------------ a clue */
+.jp-clue {
+  margin: auto; width: min(1100px, 100%);
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 22px 30px 20px;
+  background: var(--paint-grain), #1b2b28f2; border: 3px solid var(--gold); box-shadow: 5px 7px 0 #0009;
+}
+/* over a picture clue: a smaller card at the top, over the sky, so the place in the middle of the view shows */
+.jp-scene .jp-clue { margin: 0 auto auto; width: min(1000px, 100%); padding: 12px 22px; gap: 8px; }
+.jp-scene .jp-timer { height: 14px; }
+.jp-scene .jp-timer b { font-size: .8rem; }
+.jp-scene .jp-actions .paint-button { font-size: 1rem; padding: .45em 1em; }
+.jp-clue-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #e0ddca; }
+.jp-clue-head strong { font: 700 2rem var(--display); color: var(--gold); letter-spacing: 0; text-transform: none; }
+.jp-clue-text { margin: 0; font: 600 clamp(1.7rem, 3.4vw, 3.1rem)/1.2 var(--display); }
+.jp-scene .jp-clue-text { font-size: clamp(1.4rem, 2.4vw, 2.2rem); }
+.jp-answer { margin: 0; padding: 10px 16px; background: var(--shell); color: var(--ink); font: 700 clamp(1.4rem, 2.6vw, 2.3rem)/1.2 var(--display); }
+.jp-answer span { font: 700 .9rem var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.jp-result { margin: 0; font-size: 1.3rem; font-weight: 700; color: var(--gold); }
+.jp-status { margin: 0; font-size: 1.2rem; color: #e0ddca; }
+.jp-status b { color: var(--gold); }
+.jp-actions .paint-button { font-size: 1.15rem; padding: .6em 1.2em; }
+.jp-actions .btn-ghost { color: var(--shell); }
+.jp-right:not(:disabled) { --frame-face: linear-gradient(165deg, #2f6046, #1e3d2c 65%); }
+.jp-wrong:not(:disabled) { --frame-face: linear-gradient(165deg, #7a3424, #4a2016 65%); }
+
+.jp-timer { position: relative; height: 26px; background: #ffffff1a; overflow: hidden; }
+.jp-timer i { position: absolute; inset: 0; background: var(--gold); transform-origin: left; }
+.jp-timer b { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--ink); font-size: 1rem; }
+.jp-timer.out { background: var(--bad); }
+.jp-timer.out b { color: var(--shell); left: 0; right: 0; text-align: center; }
+
+.jp-dd { align-items: center; text-align: center; }
+.jp-dd .jp-clue-head { width: 100%; }
+.jp-dd-big { margin: 0; font: 700 clamp(3rem, 7vw, 6rem)/1 var(--display); color: var(--gold); text-shadow: 3px 3px 0 #000a; }
+.jp-dd-who { margin: 0; font-size: 1.25rem; }
+.jp-dd-who b { color: var(--gold); }
+.jp-dd .small { color: #e0ddca; margin: 0; }
+.jp-bet { width: 10em; font-size: 1.4rem; }
+
+/* ------------------------------------------------ the scorebar: up to 10 groups in a row */
+.jp-scorebar { display: flex; gap: 6px; padding: 0 16px 12px; }
+.jp-scorebar[hidden] { display: none; }
+.jp-chip {
+  flex: 1 1 0; min-width: 0; position: relative;
+  background: var(--paint-grain), #203631; border: 2px solid #ffffff22;
+}
+.jp-chip-main {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 6px 10px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+}
+.jp-chip-main:disabled { cursor: default; }
+.jp-chip-main:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.jp-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: clamp(.85rem, 1.15vw, 1.1rem); }
+.jp-score { font: 700 clamp(1.3rem, 2.3vw, 2.1rem)/1 var(--display); color: var(--gold); }
+.jp-chip.control { border-color: var(--gold); }
+.jp-chip.answering { border-color: var(--gold); background: var(--paint-grain), #6a5022; box-shadow: 0 0 0 2px var(--gold); }
+.jp-chip.tried { opacity: .45; }
+/* + and − show when the mouse is on a group, so they never cover its name from the back of the room */
+.jp-adjust { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; opacity: 0; }
+.jp-chip:hover .jp-adjust, .jp-adjust:focus-within { opacity: 1; }
+.jp-adjust button {
+  width: 22px; height: 22px; padding: 0; border: 1px solid #ffffff44; background: #0006;
+  color: var(--shell); font: 700 14px/1 var(--sans); cursor: pointer;
+}
+.jp-adjust button:hover { background: #000a; }
+.jp-adjust button:focus-visible { outline: 2px solid var(--gold); }

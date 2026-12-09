@@ -13,6 +13,8 @@ import { renderTask, clearTask } from './tasks.js';
 import { openSources, openLibrary, close as closeSources } from './source-viewer.js';
 import { EXCERPTS } from './sources.js';
 import { buildScoreCsv, downloadCsv } from './scores.js';
+import { buildJeopardy } from './jeopardy.js';
+import './jeopardy.css';
 import '@fontsource-variable/fraunces';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
@@ -56,7 +58,7 @@ function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   const panel = $('panel'), cal = $('calendar');
   const b = document.body.classList;
-  const open = !b.contains('roaming') && !b.contains('collapsed') && !b.contains('titled') && !b.contains('intro');
+  const open = !b.contains('roaming') && !b.contains('collapsed') && !b.contains('titled') && !b.contains('intro') && !b.contains('jeopardy');
   const wide = innerWidth > 820;
   const right = wide && open ? panel.offsetWidth + 24 : 0;
   const maps = $('maps');
@@ -865,6 +867,39 @@ function backToTitle() {
 }
 $('title-btn').onclick = backToTitle;
 
+// ------------------------------------------------------------------ Class Jeopardy (jeopardy.js)
+
+// The board sits over the chapter's world; a picture clue flies the camera to one of the chapter's stops.
+const JP_BACKDROP = { island: 'plan', upheaval: 'village' };
+function jpWorld(id, stopId, when) {
+  const second = id === 'upheaval';
+  if (inMarsh() !== second) selectChapter(second);
+  const i = STOPS.findIndex((s) => s.id === stopId);
+  const s = STOPS[i];
+  if (second) { marsh.mission.stop(); marsh.setStop(s.id, when ?? s.year); }
+  else { story.setStop(s.id, when ?? s.month); setMonth(when ?? s.month); }
+  world.setEvening(0);
+  glideTo(poses[i].eye, poses[i].look);
+}
+const jeopardy = buildJeopardy($('jeopardy'), {
+  setChapter: (id) => jpWorld(id, JP_BACKDROP[id]),
+  showScene: (id, sc) => jpWorld(id, sc.stop, id === 'upheaval' ? sc.year : sc.month),
+  exit: () => {
+    jeopardy.close();
+    glide = null;
+    controls.enabled = false;
+    document.body.classList.remove('jeopardy');
+    showTitle();
+    $('jeopardy-btn').focus();
+  },
+});
+$('jeopardy-btn').onclick = () => {
+  $('title-screen').hidden = true;
+  document.body.classList.replace('titled', 'jeopardy');
+  resize();
+  jeopardy.open();
+};
+
 // ------------------------------------------------------------------ free roam: keys to move over the island
 
 // W A S D or the arrow keys slide the view over the ground the way the camera faces; Q and E turn round the spot
@@ -985,7 +1020,7 @@ renderer.setAnimationLoop(() => {
   } else controls.update();
   // the tide runs faster on the calendar, so the ice can be seen moving
   // (only at that stop: not on the title screen or in free roam after leaving it by Menu)
-  const atStop = !document.body.classList.contains('titled') && !document.body.classList.contains('roaming');
+  const atStop = !document.body.classList.contains('titled') && !document.body.classList.contains('roaming') && !document.body.classList.contains('jeopardy');
   world.tick(t, dt, camera, atStop && STOPS[current]?.calendar && !travel ? 4 : 1);
   if (!inMarsh()) {
     explore.update(dt, t);
@@ -996,4 +1031,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // for checks in the browser console
-window.acadie = { get marsh() { return marsh; }, renderer, scene, explore, goTo, arrive, setMonth, story, world, poses, camera, controls, render: () => renderer.render(scene, camera), get current() { return current; }, get save() { return save; } };
+window.acadie = { jeopardy, get marsh() { return marsh; }, renderer, scene, explore, goTo, arrive, setMonth, story, world, poses, camera, controls, render: () => renderer.render(scene, camera), get current() { return current; }, get save() { return save; } };
