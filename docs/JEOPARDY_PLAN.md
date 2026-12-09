@@ -32,7 +32,7 @@ Daily Double bet rule, and a CSV for a spreadsheet.
    - Any other group can try. A wrong steal loses the square's value. A right steal earns it.
    - **Reveal** shows the answer and closes the square at any time.
 4. **Daily Double:** two hidden squares a board, never in the 100 row. Only the group in control plays it. They bet
-   from 0 up to their score (or up to 500 if their score is lower). Right adds the bet, wrong subtracts it. No steals.
+   from 0 up to their score (or up to 500 if their score is lower). Right wins double the bet, wrong loses the bet (the teacher's rule, 2026-12-09). No steals.
 5. **Undo** takes back the last scoring click; **+/−** on each group fixes anything by hand.
 
 ## Pieces to build

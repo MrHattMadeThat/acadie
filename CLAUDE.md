@@ -164,7 +164,7 @@ own. Started 2026-11-18. Read `README.md` for the file map and `docs/SOURCES.md`
   the user's Downloads, 2026-12-09), is the best guide to that: the class won't recall Lawrence, Winslow as an answer,
   Huguenots, the trades on the island, Boston, or Memramcook/Bouctouche/Caraquet. The quiz calls them Passamaquoddy.
 - Scoring: right adds; the first wrong answer is free; a failed steal loses the value. Two Daily Doubles (never the
-  100 row; bet up to the score or 500). Saved under `acadie-jeopardy-v1`; Undo snapshots the whole state.
+  100 row; bet up to the score or 500; right wins DOUBLE the bet, wrong loses the bet: the teacher's rule). Saved under `acadie-jeopardy-v1`; Undo snapshots the whole state.
 - main.js hooks: `jpWorld()` shows a chapter's world behind the board (`JP_BACKDROP`) and flies to a picture clue's
   `scene.stop`. `npm run check` checks the boards. Console: `acadie.jeopardy.state`.
 

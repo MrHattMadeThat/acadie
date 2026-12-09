@@ -3,7 +3,7 @@
 // One board per chapter, 6 × 5 clues, 2-10 named groups. The teacher clicks a square, then clicks the group that
 // answers (on the scorebar) and Right or Wrong. Scoring: right adds the value; the FIRST wrong answer costs nothing;
 // after that other groups may steal, and a failed steal loses the value. Two Daily Doubles: the group bets up to its
-// score (or up to 500 if it has less), no steals. Everything is saved under SAVE_KEY, so a game carries over to the
+// score (or up to 500 if it has less), no steals; right wins DOUBLE the bet, wrong loses the bet. Everything is saved under SAVE_KEY, so a game carries over to the
 // next class. Undo takes back the last action; ± on a group fixes anything by hand. Final scores export as a CSV.
 //
 // main.js gives the host hooks: setChapter(id) shows that chapter's world as the backdrop, showScene(id, scene) flies
@@ -198,7 +198,7 @@ export function buildJeopardy(root, host) {
     const g = state.groups[i];
     let points, result;
     if (o.dd) {
-      points = right ? o.dd.bet : -o.dd.bet;
+      points = right ? 2 * o.dd.bet : -o.dd.bet; // the teacher's rule (2026-12-09): right wins double the bet
       result = right ? 'Daily Double right' : 'Daily Double wrong';
     } else if (right) {
       points = value;
@@ -375,7 +375,7 @@ export function buildJeopardy(root, host) {
     card.append(
       el('h2', null, 'Chapter'), chap,
       el('h2', null, 'Groups'), row, list,
-      el('p', 'small', 'Right answers add points. A first wrong answer costs nothing, then other groups can steal. A wrong steal loses the points. Two squares hide Daily Doubles. Fix scores, on the board, mends any mistake.'),
+      el('p', 'small', 'Right answers add points. A first wrong answer costs nothing, then other groups can steal. A wrong steal loses the points. Two squares hide Daily Doubles: right wins double the bet. Fix scores, on the board, mends any mistake.'),
       foot,
     );
     if (BOARDS[chapter].placeholder) card.append(el('p', 'jp-note', 'Test board: the clues are placeholders until they are written from the reading.'));
@@ -461,7 +461,7 @@ export function buildJeopardy(root, host) {
       bets.append(inp, ok);
       card.append(
         el('p', 'jp-step', 'Who is playing?'), who,
-        el('p', 'jp-step', `How much does ${g.name} bet? (0 to ${pts(max)}. Right adds it, wrong takes it away. No steals.)`), bets,
+        el('p', 'jp-step', `How much does ${g.name} bet? (0 to ${pts(max)}. Right wins double the bet, wrong loses the bet. No steals.)`), bets,
       );
       stage.append(card);
       return;
@@ -493,7 +493,7 @@ export function buildJeopardy(root, host) {
       } else status.append('Click ✓ or ✗ beside the group that answers.');
       card.append(status);
       const judge = el('div', 'jp-judge');
-      const gain = o.dd ? o.dd.bet : value;
+      const gain = o.dd ? 2 * o.dd.bet : value;
       const lose = o.dd ? o.dd.bet : stealing ? value : 0;
       state.groups.forEach((g, i) => {
         if (o.dd && i !== o.dd.group) return;
