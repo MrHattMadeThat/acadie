@@ -110,8 +110,6 @@ body.jeopardy #maps, body.jeopardy #chapter-index { display: none !important; }
 .jp-status b { color: var(--gold); }
 .jp-actions .paint-button { font-size: 1.15rem; padding: .6em 1.2em; }
 .jp-actions .btn-ghost { color: var(--shell); }
-.jp-right:not(:disabled) { --frame-face: linear-gradient(165deg, #2f6046, #1e3d2c 65%); }
-.jp-wrong:not(:disabled) { --frame-face: linear-gradient(165deg, #7a3424, #4a2016 65%); }
 
 .jp-timer { position: relative; height: 26px; background: #ffffff1a; overflow: hidden; }
 .jp-timer i { position: absolute; inset: 0; background: var(--gold); transform-origin: left; }
@@ -122,10 +120,7 @@ body.jeopardy #maps, body.jeopardy #chapter-index { display: none !important; }
 .jp-dd { align-items: center; text-align: center; }
 .jp-dd .jp-clue-head { width: 100%; }
 .jp-dd-big { margin: 0; font: 700 clamp(3rem, 7vw, 6rem)/1 var(--display); color: var(--gold); text-shadow: 3px 3px 0 #000a; }
-.jp-dd-who { margin: 0; font-size: 1.25rem; }
-.jp-dd-who b { color: var(--gold); }
 .jp-dd .small { color: #e0ddca; margin: 0; }
-.jp-bet { width: 10em; font-size: 1.4rem; }
 
 /* ------------------------------------------------ the scorebar: up to 10 groups in a row */
 .jp-scorebar { display: flex; gap: 6px; padding: 0 16px 12px; }
@@ -138,19 +133,54 @@ body.jeopardy #maps, body.jeopardy #chapter-index { display: none !important; }
   width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 8px 6px 10px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
 }
-.jp-chip-main:disabled { cursor: default; }
+div.jp-chip-main { cursor: default; }
 .jp-chip-main:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 .jp-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: clamp(.85rem, 1.15vw, 1.1rem); }
 .jp-score { font: 700 clamp(1.3rem, 2.3vw, 2.1rem)/1 var(--display); color: var(--gold); }
-.jp-chip.control { border-color: var(--gold); }
-.jp-chip.answering { border-color: var(--gold); background: var(--paint-grain), #6a5022; box-shadow: 0 0 0 2px var(--gold); }
-.jp-chip.tried { opacity: .45; }
-/* + and − show when the mouse is on a group, so they never cover its name from the back of the room */
-.jp-adjust { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; opacity: 0; }
-.jp-chip:hover .jp-adjust, .jp-adjust:focus-within { opacity: 1; }
+.jp-chip.control { border-color: var(--gold); background: var(--paint-grain), #6a5022; box-shadow: 0 0 0 2px var(--gold); }
+/* Fix scores (board toolbar) shows −100 / +100 under every group */
+.jp-adjust { display: flex; gap: 4px; padding: 0 6px 8px; }
 .jp-adjust button {
-  width: 22px; height: 22px; padding: 0; border: 1px solid #ffffff44; background: #0006;
-  color: var(--shell); font: 700 14px/1 var(--sans); cursor: pointer;
+  flex: 1; padding: 4px 0; border: 1px solid #ffffff55; background: #0006;
+  color: var(--shell); font: 700 .9rem/1 var(--sans); cursor: pointer;
 }
 .jp-adjust button:hover { background: #000a; }
 .jp-adjust button:focus-visible { outline: 2px solid var(--gold); }
+.jp-picks small { color: #e0ddca99; font-size: .85rem; }
+
+/* judging: each group's name with ✓ and ✗ */
+.jp-judge { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.jp-judge.one { grid-template-columns: minmax(0, 420px); justify-content: center; }
+.jp-judge-cell {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 5px 6px 5px 10px; background: #ffffff12; border: 2px solid #ffffff22;
+}
+.jp-judge-cell.picked { border-color: var(--gold); background: #efc07933; }
+.jp-judge-cell.tried { opacity: .45; }
+.jp-judge-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 1.05rem; }
+.jp-judge.one .jp-judge-name { font-size: 1.4rem; }
+.jp-judge-tried { font-size: .9rem; color: #e0ddca; }
+.jp-yes, .jp-no {
+  width: 44px; height: 40px; flex: none; border: 2px solid #ffffff44; cursor: pointer;
+  font: 700 1.35rem/1 var(--sans); color: var(--shell);
+}
+.jp-judge.one .jp-yes, .jp-judge.one .jp-no { width: 80px; height: 56px; font-size: 1.8rem; }
+.jp-yes { background: #2f6046; }
+.jp-no { background: #7a3424; }
+.jp-yes:hover { background: #3c7a59; }
+.jp-no:hover { background: #96432f; }
+.jp-yes:focus-visible, .jp-no:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.jp-scene .jp-judge-cell { padding: 3px 4px 3px 8px; }
+.jp-scene .jp-yes, .jp-scene .jp-no { width: 38px; height: 32px; font-size: 1.1rem; }
+
+/* Daily Double: who plays, and the bet, as big buttons */
+.jp-step { margin: 4px 0 0; font-size: 1.1rem; color: #e0ddca; }
+.jp-pickrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.jp-pick {
+  padding: 8px 14px; font: 700 1.05rem var(--sans); cursor: pointer;
+  background: #ffffff12; color: var(--shell); border: 2px solid #ffffff33;
+}
+.jp-pick:hover { background: #ffffff22; }
+.jp-pick[aria-pressed="true"] { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.jp-pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.jp-dd .jp-bet { width: 7em; font-size: 1.05rem; }

@@ -38,6 +38,7 @@ export function buildJeopardy(root, host) {
   let undo = [];
   let timer = null; // { end, total, raf, done }
   let ddDraft = null; // the Daily Double bet being typed, before the clue shows
+  let fixing = false; // the board's Fix scores switch shows −100 / +100 on every group
 
   root.classList.add('jp');
   root.hidden = true;
@@ -85,7 +86,7 @@ export function buildJeopardy(root, host) {
       control: 0, // the group that picks next (the last one to get a clue right)
       used: {}, // key -> { by: group index or null, how }
       dd,
-      open: null, // the clue on screen: { key, tried: [i], answering, revealed, dd: { group, bet } }
+      open: null, // the clue on screen: { key, tried: [i], revealed, last, dd: { group, bet } }
       log: [],
       ended: false,
     };
@@ -151,9 +152,10 @@ export function buildJeopardy(root, host) {
   // ------------------------------------------------------------ actions
 
   function openClue(key) {
+    fixing = false;
     remember();
     const isDD = state.dd.includes(key);
-    state.open = { key, tried: [], answering: isDD ? state.control : null, revealed: false, dd: isDD ? { group: state.control, bet: null } : null };
+    state.open = { key, tried: [], revealed: false, dd: isDD ? { group: state.control, bet: null } : null };
     ddDraft = isDD ? { group: state.control, bet: '' } : null;
     save();
     const { clue } = clueAt(key);
@@ -178,7 +180,6 @@ export function buildJeopardy(root, host) {
     remember();
     stopTimer();
     state.open.revealed = true;
-    state.open.answering = null;
     if (!state.used[state.open.key]) {
       state.used[state.open.key] = { by: null, how: 'revealed' };
       addLog({ key: state.open.key, group: null, result: 'Nobody', points: 0 });
@@ -187,18 +188,11 @@ export function buildJeopardy(root, host) {
     draw();
   }
 
-  function pickGroup(i) {
+  // The teacher judges a group in one click: ✓ or ✗ beside its name on the clue card.
+  function mark(i, right) {
     const o = state.open;
-    if (!o || o.revealed || o.dd || o.tried.includes(i)) return;
-    o.answering = o.answering === i ? null : i;
-    save();
-    draw();
-  }
-
-  function mark(right) {
-    const o = state.open;
-    const i = o.answering;
-    if (i == null) return;
+    if (!o || o.revealed || o.tried.includes(i)) return;
+    if (o.dd && i !== o.dd.group) return;
     remember();
     const { value } = clueAt(o.key);
     const g = state.groups[i];
@@ -215,17 +209,14 @@ export function buildJeopardy(root, host) {
     }
     g.score += points;
     addLog({ key: o.key, group: i, result, points });
+    o.last = { group: i, points, right };
     if (right || o.dd) {
       state.used[o.key] = { by: right ? i : null, how: result };
       if (right) state.control = i;
       o.revealed = true;
-      o.answering = null;
-      o.last = { group: i, points, right };
       stopTimer();
     } else {
       o.tried.push(i);
-      o.answering = null;
-      o.last = { group: i, points, right };
       // everyone has tried: nobody gets it
       if (o.tried.length >= state.groups.length) {
         o.revealed = true;
@@ -245,7 +236,6 @@ export function buildJeopardy(root, host) {
     if (!(bet >= 0 && bet <= max)) return;
     remember();
     o.dd = { group: ddDraft.group, bet };
-    o.answering = ddDraft.group;
     ddDraft = null;
     save();
     draw();
@@ -385,7 +375,7 @@ export function buildJeopardy(root, host) {
     card.append(
       el('h2', null, 'Chapter'), chap,
       el('h2', null, 'Groups'), row, list,
-      el('p', 'small', 'Right answers add points. A first wrong answer costs nothing, then other groups can steal. A wrong steal loses the points. Two squares hide Daily Doubles. Point at a group’s score for + and − to fix a mistake.'),
+      el('p', 'small', 'Right answers add points. A first wrong answer costs nothing, then other groups can steal. A wrong steal loses the points. Two squares hide Daily Doubles. Fix scores, on the board, mends any mistake.'),
       foot,
     );
     if (BOARDS[chapter].placeholder) card.append(el('p', 'jp-note', 'Test board: the clues are placeholders until they are written from the reading.'));
@@ -399,8 +389,11 @@ export function buildJeopardy(root, host) {
     const title = el('div', 'jp-title');
     title.append(el('span', 'eyebrow', `Class Jeopardy · ${b.chapter}`), el('strong', null, b.title));
     const picks = el('p', 'jp-picks');
-    picks.append('Picking: ', el('b', null, state.groups[state.control].name));
+    picks.append('Picking: ', el('b', null, state.groups[state.control].name), el('small', null, ' (click a group below to change)'));
+    const fix = button(fixing ? 'Done fixing' : 'Fix scores', 'paint-button' + (fixing ? ' primary' : ''), () => { fixing = !fixing; draw(); });
+    fix.title = 'Show −100 and +100 on every group, to fix a mistake';
     head.append(title, picks, tools(
+      fix,
       button('Download scores', 'paint-button', exportCsv),
       button('End game', 'paint-button', () => { if (confirm('End the game and show the final scores?')) endGame(); }),
     ));
@@ -426,35 +419,51 @@ export function buildJeopardy(root, host) {
     const card = el('section', 'jp-clue');
     card.setAttribute('aria-live', 'polite');
     const top = el('header', 'jp-clue-head');
-    top.append(el('span', null, cat.name), el('strong', null, !o.dd ? pts(value) : o.dd.bet == null ? '' : `Daily Double · bet ${pts(o.dd.bet)}`));
+    top.append(el('span', null, cat.name), el('strong', null, !o.dd ? pts(value) : o.dd.bet == null ? '' : `Daily Double · ${state.groups[o.dd.group].name} bets ${pts(o.dd.bet)}`));
     card.append(top);
 
-    // Daily Double: the bet comes first
+    // Daily Double: pick who plays and the bet first, in big buttons
     if (o.dd && o.dd.bet == null) {
       ddDraft ||= { group: o.dd.group, bet: '' }; // after a reload or an undo
       const g = state.groups[ddDraft.group];
       const max = Math.max(g.score, 500);
       card.classList.add('jp-dd');
       card.append(el('p', 'jp-dd-big', 'Daily Double!'));
-      const who = el('p', 'jp-dd-who');
-      who.append('Playing: ', el('b', null, g.name), ' (click another group below to change)');
+      const who = el('div', 'jp-pickrow');
+      who.setAttribute('role', 'group');
+      who.setAttribute('aria-label', 'Which group plays');
+      state.groups.forEach((x, i) => {
+        const b = button(x.name, 'jp-pick', () => { ddDraft.group = i; ddDraft.bet = ''; draw(); });
+        b.setAttribute('aria-pressed', String(i === ddDraft.group));
+        who.append(b);
+      });
+      const bets = el('div', 'jp-pickrow');
+      bets.setAttribute('role', 'group');
+      bets.setAttribute('aria-label', 'Bet');
+      const choices = [...new Set([100, 200, 300, 500, max])].filter((b) => b <= max).sort((a, z) => a - z);
+      for (const b of choices) {
+        const btn = button(b === max ? `All ${pts(max)}` : pts(b), 'jp-pick', () => { ddDraft.bet = b; placeBet(); });
+        bets.append(btn);
+      }
       const inp = el('input', 'score-input jp-bet');
       inp.type = 'number';
       inp.min = 0;
       inp.max = max;
       inp.step = 100;
       inp.value = ddDraft.bet;
-      inp.placeholder = `0 to ${pts(max)}`;
-      inp.setAttribute('aria-label', `Bet, from 0 to ${max}`);
-      inp.oninput = () => { ddDraft.bet = inp.value; ok.disabled = !(inp.value !== '' && Number(inp.value) >= 0 && Number(inp.value) <= max); };
-      inp.onkeydown = (e) => { if (e.key === 'Enter' && !ok.disabled) placeBet(); };
-      const ok = button('Show the clue', 'paint-button primary', placeBet);
-      ok.disabled = !(ddDraft.bet !== '' && Number(ddDraft.bet) >= 0 && Number(ddDraft.bet) <= max);
-      const row = el('div', 'jp-row');
-      row.append(inp, ok);
-      card.append(who, el('p', 'small', `Bet anything from 0 to ${pts(max)}. Right adds the bet, wrong takes it away. No steals.`), row);
+      inp.placeholder = 'Other';
+      inp.setAttribute('aria-label', `Another bet, from 0 to ${max}`);
+      const okay = () => inp.value !== '' && Number(inp.value) >= 0 && Number(inp.value) <= max;
+      inp.oninput = () => { ddDraft.bet = inp.value; ok.disabled = !okay(); };
+      inp.onkeydown = (e) => { if (e.key === 'Enter' && okay()) placeBet(); };
+      const ok = button('Bet', 'paint-button', placeBet);
+      ok.disabled = !okay();
+      bets.append(inp, ok);
+      card.append(
+        el('p', 'jp-step', 'Who is playing?'), who,
+        el('p', 'jp-step', `How much does ${g.name} bet? (0 to ${pts(max)}. Right adds it, wrong takes it away. No steals.)`), bets,
+      );
       stage.append(card);
-      setTimeout(() => inp.focus(), 0);
       return;
     }
 
@@ -465,33 +474,48 @@ export function buildJeopardy(root, host) {
       card.append(t);
     }
 
+    const row = el('div', 'jp-row jp-actions');
     if (o.revealed) {
       const ans = el('p', 'jp-answer');
       ans.append(el('span', null, 'Answer: '), clue.answer);
       card.append(ans);
       if (o.last) card.append(el('p', 'jp-result', resultLine(o.last)));
+      const back = button('Back to the board', 'paint-button primary', closeClue);
+      row.append(back);
+      setTimeout(() => back.focus(), 0); // Enter goes back
     } else {
-      const status = el('p', 'jp-status');
-      if (o.last && !o.last.right) {
-        status.append(`${state.groups[o.last.group].name}: wrong${o.last.points ? ` (${pts(o.last.points)})` : ', no points lost'}. `);
-      }
-      if (o.answering != null) status.append('Answering: ', el('b', null, state.groups[o.answering].name));
-      else status.append(o.tried.length ? 'Another group can steal: click it below.' : 'Click the group that answers, below.');
-      card.append(status);
-    }
-
-    const row = el('div', 'jp-row jp-actions');
-    if (!o.revealed) {
+      // one line per group: its name, then ✓ and ✗
       const stealing = o.tried.length > 0 && !o.dd;
+      const status = el('p', 'jp-status');
+      if (o.dd) status.append('Did ', el('b', null, state.groups[o.dd.group].name), ' get it?');
+      else if (o.last && !o.last.right) {
+        status.append(el('b', null, state.groups[o.last.group].name), ` was wrong${o.last.points ? ` (${pts(o.last.points)})` : ', no points lost'}. Another group can steal. A wrong steal loses ${pts(value)}.`);
+      } else status.append('Click ✓ or ✗ beside the group that answers.');
+      card.append(status);
+      const judge = el('div', 'jp-judge');
       const gain = o.dd ? o.dd.bet : value;
-      const right = button(`✓ Right  +${pts(gain)}`, 'paint-button primary jp-right', () => mark(true));
       const lose = o.dd ? o.dd.bet : stealing ? value : 0;
-      const wrong = button(lose ? `✗ Wrong  −${pts(lose)}` : '✗ Wrong  (no points lost)', 'paint-button jp-wrong', () => mark(false));
-      right.disabled = wrong.disabled = o.answering == null;
-      row.append(right, wrong);
-      if (!o.dd) row.append(button('Show the answer', 'btn-ghost', reveal));
-    } else {
-      row.append(button('Back to the board', 'paint-button primary', closeClue));
+      state.groups.forEach((g, i) => {
+        if (o.dd && i !== o.dd.group) return;
+        const tried = o.tried.includes(i);
+        const picked = i === state.control && !tried && !o.dd;
+        const cell = el('div', 'jp-judge-cell' + (tried ? ' tried' : '') + (picked ? ' picked' : ''));
+        cell.append(el('span', 'jp-judge-name', g.name));
+        if (tried) cell.append(el('span', 'jp-judge-tried', '✗ tried'));
+        else {
+          const yes = button('✓', 'jp-yes', () => mark(i, true));
+          const no = button('✗', 'jp-no', () => mark(i, false));
+          yes.title = `${g.name} is right: +${pts(gain)}`;
+          no.title = lose ? `${g.name} is wrong: −${pts(lose)}` : `${g.name} is wrong: no points lost`;
+          yes.setAttribute('aria-label', yes.title);
+          no.setAttribute('aria-label', no.title);
+          cell.append(yes, no);
+        }
+        judge.append(cell);
+      });
+      if (o.dd) judge.classList.add('one');
+      card.append(judge);
+      if (!o.dd) row.append(button('Nobody: show the answer', 'paint-button', reveal));
     }
     const u = button('Undo', 'btn-ghost', takeBack);
     u.disabled = !undo.length;
@@ -532,29 +556,28 @@ export function buildJeopardy(root, host) {
     bar.replaceChildren();
     if (!state || state.setup) { bar.hidden = true; return; }
     bar.hidden = false;
-    const o = state.open;
-    const choosing = o && !o.revealed;
+    const onBoard = !state.open && !state.ended;
+    bar.classList.toggle('fixing', fixing);
     state.groups.forEach((g, i) => {
       const chip = el('div', 'jp-chip');
-      const tried = o?.tried.includes(i);
-      chip.classList.toggle('control', !o && i === state.control);
-      chip.classList.toggle('answering', choosing && (o.answering === i || ddDraft?.group === i));
-      chip.classList.toggle('tried', !!tried && choosing);
-      const pick = button('', 'jp-chip-main', () => {
-        if (ddDraft) { ddDraft.group = i; draw(); return; }
-        if (choosing) pickGroup(i);
-        else if (!o) { remember(); state.control = i; save(); draw(); }
-      });
-      pick.disabled = (choosing && (tried || (o.dd && o.dd.bet != null)));
-      pick.append(el('span', 'jp-name', g.name), el('b', 'jp-score', pts(g.score)));
-      pick.setAttribute('aria-label', `${g.name}, ${pts(g.score)} points${tried ? ', already tried' : ''}`);
-      const adj = el('div', 'jp-adjust');
-      const minus = button('−', '', () => adjust(i, -ADJUST));
-      const plus = button('+', '', () => adjust(i, ADJUST));
-      minus.title = `Take ${ADJUST} from ${g.name}`;
-      plus.title = `Give ${g.name} ${ADJUST}`;
-      adj.append(minus, plus);
-      chip.append(pick, adj);
+      chip.classList.toggle('control', !state.ended && i === state.control && !state.open?.tried.includes(i));
+      const main = el(onBoard && !fixing ? 'button' : 'div', 'jp-chip-main');
+      if (main.tagName === 'BUTTON') {
+        main.type = 'button';
+        main.title = `${g.name} picks the next square`;
+        main.onclick = () => { remember(); state.control = i; save(); draw(); };
+      }
+      main.append(el('span', 'jp-name', g.name), el('b', 'jp-score', pts(g.score)));
+      chip.append(main);
+      if (fixing) {
+        const adj = el('div', 'jp-adjust');
+        const minus = button(`−${ADJUST}`, '', () => adjust(i, -ADJUST));
+        const plus = button(`+${ADJUST}`, '', () => adjust(i, ADJUST));
+        minus.setAttribute('aria-label', `Take ${ADJUST} from ${g.name}`);
+        plus.setAttribute('aria-label', `Give ${g.name} ${ADJUST}`);
+        adj.append(minus, plus);
+        chip.append(adj);
+      }
       bar.append(chip);
     });
   }
