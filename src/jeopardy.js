@@ -557,10 +557,13 @@ export function buildJeopardy(root, host) {
     if (!state || state.setup) { bar.hidden = true; return; }
     bar.hidden = false;
     const onBoard = !state.open && !state.ended;
+    // gold marks who picks; on a Daily Double, whoever the teacher chose to play it
+    const dd = state.open?.dd;
+    const lit = dd ? (dd.bet == null && ddDraft ? ddDraft.group : dd.group) : state.control;
     bar.classList.toggle('fixing', fixing);
     state.groups.forEach((g, i) => {
       const chip = el('div', 'jp-chip');
-      chip.classList.toggle('control', !state.ended && i === state.control && !state.open?.tried.includes(i));
+      chip.classList.toggle('control', !state.ended && i === lit && !state.open?.tried.includes(i));
       const main = el(onBoard && !fixing ? 'button' : 'div', 'jp-chip-main');
       if (main.tagName === 'BUTTON') {
         main.type = 'button';
